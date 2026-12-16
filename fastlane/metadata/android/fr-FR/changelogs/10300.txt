@@ -1,0 +1,2 @@
+## Ajouté
+- Option d'import et d'export des paramètres de l'app

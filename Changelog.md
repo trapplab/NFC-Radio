@@ -13,6 +13,10 @@
 
 # Changelog
 
+## [1.3.0]
+### Added
+- Import and Export option for app settings
+
 ## [1.2.0]
 ### Changed
 - redesigned user interface: new folder cards, song tiles, player and settings

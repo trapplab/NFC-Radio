@@ -1,0 +1,2 @@
+## Added
+- Import and Export option for app settings

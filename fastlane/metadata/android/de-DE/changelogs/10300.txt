@@ -1,0 +1,2 @@
+## Hinzugefügt
+- Import- und Exportoption für App-Einstellungen
