@@ -625,7 +625,25 @@ class AppLocalizationsIt extends AppLocalizations {
   String get loopPlaylist => 'Ripeti playlist';
 
   @override
-  String get nfcSkipsToNext => 'Riproduci il brano successivo alla nuova scansione';
+  String get nfcTagMode => 'Azione del tag';
+
+  @override
+  String get nfcTagModeToggle => 'Riproduci/pausa';
+
+  @override
+  String get nfcTagModeToggleDescription => 'Ogni scansione alterna riproduzione e pausa.';
+
+  @override
+  String get nfcTagModeNextTrack => 'Brano successivo';
+
+  @override
+  String get nfcTagModeNextTrackDescription => 'Ogni scansione riproduce il brano successivo. Il tag di un brano lo riavvia dall\'inizio.';
+
+  @override
+  String get nfcTagModePlayWhilePresent => 'Riproduci finché il tag è appoggiato';
+
+  @override
+  String get nfcTagModePlayWhilePresentDescription => 'Appoggiare il tag avvia la riproduzione, rimuoverlo la mette in pausa.';
 
   @override
   String get folderHasNoSongs => 'La cartella non ha brani da riprodurre';
@@ -712,12 +730,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get convert => 'Converti';
-
-  @override
-  String get pauseOnTagRemoval => 'Pausa quando il tag viene rimosso';
-
-  @override
-  String get pauseOnTagRemovalDescription => 'Appoggiare un tag avvia la riproduzione, rimuoverlo la mette in pausa. Riappoggialo per riprendere.';
 
   @override
   String get play => 'Riproduci';

@@ -29,13 +29,14 @@ class FolderAdapter extends TypeAdapter<Folder> {
       lastPlayedPositionMs: (fields[9] as num?)?.toInt(),
       nfcSkipsToNext: fields[10] == null ? false : fields[10] as bool,
       parentFolderId: fields[11] as String?,
+      nfcTagModeName: fields[12] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Folder obj) {
     writer
-      ..writeByte(12)
+      ..writeByte(13)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -59,7 +60,9 @@ class FolderAdapter extends TypeAdapter<Folder> {
       ..writeByte(10)
       ..write(obj.nfcSkipsToNext)
       ..writeByte(11)
-      ..write(obj.parentFolderId);
+      ..write(obj.parentFolderId)
+      ..writeByte(12)
+      ..write(obj.nfcTagModeName);
   }
 
   @override

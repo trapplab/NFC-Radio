@@ -1181,11 +1181,47 @@ abstract class AppLocalizations {
   /// **'Loop Playlist'**
   String get loopPlaylist;
 
-  /// No description provided for @nfcSkipsToNext.
+  /// No description provided for @nfcTagMode.
   ///
   /// In en, this message translates to:
-  /// **'Play next track on rescan'**
-  String get nfcSkipsToNext;
+  /// **'Tag action'**
+  String get nfcTagMode;
+
+  /// No description provided for @nfcTagModeToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play/pause'**
+  String get nfcTagModeToggle;
+
+  /// No description provided for @nfcTagModeToggleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Each scan toggles play and pause.'**
+  String get nfcTagModeToggleDescription;
+
+  /// No description provided for @nfcTagModeNextTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Next track'**
+  String get nfcTagModeNextTrack;
+
+  /// No description provided for @nfcTagModeNextTrackDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Each scan plays the next track. A song tag restarts the song.'**
+  String get nfcTagModeNextTrackDescription;
+
+  /// No description provided for @nfcTagModePlayWhilePresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Play while tag is present'**
+  String get nfcTagModePlayWhilePresent;
+
+  /// No description provided for @nfcTagModePlayWhilePresentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Placing the tag plays, removing it pauses.'**
+  String get nfcTagModePlayWhilePresentDescription;
 
   /// No description provided for @folderHasNoSongs.
   ///
@@ -1342,18 +1378,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Convert'**
   String get convert;
-
-  /// No description provided for @pauseOnTagRemoval.
-  ///
-  /// In en, this message translates to:
-  /// **'Pause when tag is removed'**
-  String get pauseOnTagRemoval;
-
-  /// No description provided for @pauseOnTagRemovalDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Placing a tag plays, removing it pauses. Place it again to resume.'**
-  String get pauseOnTagRemovalDescription;
 
   /// No description provided for @play.
   ///

@@ -8,6 +8,42 @@ import '../iap/iap_service.dart';
 
 part 'folder.g.dart';
 
+/// What scanning a tag of a folder (or of a song inside it) does.
+enum NfcTagMode {
+  /// Each scan toggles play/pause.
+  togglePlayPause,
+
+  /// Each scan of the playing folder skips to the next track; for a song tag
+  /// the song restarts from the beginning.
+  nextTrack,
+
+  /// Placing the tag plays/resumes, removing it pauses.
+  playWhilePresent,
+}
+
+/// Reads [Folder.nfcTagModeName] values that a pre-release build stored as
+/// an enum with its own adapter (typeId 3, one byte = enum index). Without
+/// it, such boxes cannot be opened. Strings are written as a Hive built-in
+/// type, so this adapter is only ever used for reading.
+class LegacyNfcTagModeAdapter extends TypeAdapter<String> {
+  @override
+  final int typeId = 3;
+
+  @override
+  String read(BinaryReader reader) {
+    final index = reader.readByte();
+    return (index < NfcTagMode.values.length
+            ? NfcTagMode.values[index]
+            : NfcTagMode.togglePlayPause)
+        .name;
+  }
+
+  @override
+  void write(BinaryWriter writer, String obj) {
+    writer.writeByte(NfcTagMode.values.asNameMap()[obj]?.index ?? 0);
+  }
+}
+
 @HiveType(typeId: 2)
 class Folder extends HiveObject {
   // defaultValues keep reading folders saved by older app versions
@@ -42,11 +78,28 @@ class Folder extends HiveObject {
   @HiveField(9)
   int? lastPlayedPositionMs;
 
+  /// Legacy flag (before [nfcTagMode] existed). Only read to migrate old data.
   @HiveField(10)
   bool nfcSkipsToNext;
 
   @HiveField(11)
   String? parentFolderId;
+
+  /// [NfcTagMode] name. Stored as a plain string (no custom adapter) so
+  /// older app versions can still open the box after a downgrade.
+  /// Null for folders saved before tag modes existed; these are migrated by
+  /// [FolderProvider] on load.
+  @HiveField(12)
+  String? nfcTagModeName;
+
+  /// Stored mode, null if not migrated yet. Use [tagMode] for the effective
+  /// mode.
+  NfcTagMode? get nfcTagMode =>
+      NfcTagMode.values.asNameMap()[nfcTagModeName];
+
+  NfcTagMode get tagMode =>
+      nfcTagMode ??
+      (nfcSkipsToNext ? NfcTagMode.nextTrack : NfcTagMode.togglePlayPause);
 
   Folder({
     required this.id,
@@ -61,7 +114,9 @@ class Folder extends HiveObject {
     this.lastPlayedPositionMs,
     this.nfcSkipsToNext = false,
     this.parentFolderId,
-  });
+    NfcTagMode? nfcTagMode,
+    String? nfcTagModeName,
+  }) : nfcTagModeName = nfcTagMode?.name ?? nfcTagModeName;
 
   Folder copyWith({
     String? id,
@@ -76,6 +131,7 @@ class Folder extends HiveObject {
     int? Function()? lastPlayedPositionMs,
     bool? nfcSkipsToNext,
     String? Function()? parentFolderId,
+    NfcTagMode? nfcTagMode,
   }) {
     return Folder(
       id: id ?? this.id,
@@ -99,6 +155,7 @@ class Folder extends HiveObject {
       parentFolderId: parentFolderId != null
           ? parentFolderId()
           : this.parentFolderId,
+      nfcTagMode: nfcTagMode ?? this.nfcTagMode,
     );
   }
 
@@ -116,6 +173,7 @@ class Folder extends HiveObject {
     'lastPlayedPositionMs': lastPlayedPositionMs,
     'nfcSkipsToNext': nfcSkipsToNext,
     'parentFolderId': parentFolderId,
+    'nfcTagMode': nfcTagMode?.name,
   };
 
   // Create a folder from a JSON map
@@ -132,6 +190,7 @@ class Folder extends HiveObject {
     lastPlayedPositionMs: json['lastPlayedPositionMs'],
     nfcSkipsToNext: json['nfcSkipsToNext'] ?? false,
     parentFolderId: json['parentFolderId'],
+    nfcTagMode: NfcTagMode.values.asNameMap()[json['nfcTagMode']],
   );
 }
 
@@ -296,6 +355,7 @@ class FolderProvider with ChangeNotifier {
       }
 
       _isInitialized = true;
+      await _migrateNfcTagModes();
 
       debugPrint(
         '✅ FolderProvider initialized with ${_folders.length} folders',
@@ -319,7 +379,44 @@ class FolderProvider with ChangeNotifier {
       ..clear()
       ..addAll(storedFolders);
     _isInitialized = true;
+    await _migrateNfcTagModes();
     notifyListeners();
+  }
+
+  /// Global "pause when tag is removed" setting from before tag modes were
+  /// configured per folder (up to 1.3.x).
+  static const String legacyPauseOnTagRemovalKey = 'pause_on_tag_removal';
+
+  /// Gives every folder without a tag mode (data or backup from an older app
+  /// version) one derived from the old per-folder "next track on rescan" flag
+  /// and the old global "pause when tag is removed" setting, then drops the
+  /// global setting.
+  Future<void> _migrateNfcTagModes() async {
+    try {
+      final legacyPause =
+          _storageService.getSetting(
+            legacyPauseOnTagRemovalKey,
+            defaultValue: false,
+          ) ==
+          true;
+      for (int i = 0; i < _folders.length; i++) {
+        final folder = _folders[i];
+        if (folder.nfcTagMode != null) continue;
+        final mode = folder.nfcSkipsToNext
+            ? NfcTagMode.nextTrack
+            : legacyPause
+            ? NfcTagMode.playWhilePresent
+            : NfcTagMode.togglePlayPause;
+        final migrated = folder.copyWith(nfcTagMode: mode);
+        await _storageService.saveFolder(migrated);
+        _folders[i] = migrated;
+        debugPrint('🔀 Migrated tag mode of "${folder.name}" to ${mode.name}');
+      }
+      await _storageService.deleteSetting(legacyPauseOnTagRemovalKey);
+    } catch (e) {
+      // Keep the legacy setting so the migration is retried on next start.
+      debugPrint('⚠️ Failed to migrate NFC tag modes: $e');
+    }
   }
 
   /// Called when premium status changes
@@ -334,7 +431,10 @@ class FolderProvider with ChangeNotifier {
     }
 
     // Set position to the end of the list
-    final newFolder = folder.copyWith(position: _folders.length);
+    final newFolder = folder.copyWith(
+      position: _folders.length,
+      nfcTagMode: folder.tagMode,
+    );
 
     _folders.add(newFolder);
     _saveFolderToStorage(newFolder);
@@ -392,6 +492,7 @@ class FolderProvider with ChangeNotifier {
       isShuffleEnabled: subfolder.isShuffleEnabled,
       isLoopPlaylistEnabled: subfolder.isLoopPlaylistEnabled,
       nfcSkipsToNext: subfolder.nfcSkipsToNext,
+      nfcTagMode: subfolder.tagMode,
       lastPlayedSongIndex: subfolder.lastPlayedSongIndex,
       lastPlayedPositionMs: subfolder.lastPlayedPositionMs,
     );
@@ -632,10 +733,13 @@ class FolderProvider with ChangeNotifier {
     }
   }
 
-  void updateFolderNfcSkipsToNext(String folderId, bool value) {
+  void updateFolderNfcTagMode(String folderId, NfcTagMode mode) {
     final folderIndex = _folders.indexWhere((f) => f.id == folderId);
     if (folderIndex != -1) {
-      final updated = _folders[folderIndex].copyWith(nfcSkipsToNext: value);
+      final updated = _folders[folderIndex].copyWith(
+        nfcTagMode: mode,
+        nfcSkipsToNext: mode == NfcTagMode.nextTrack,
+      );
       _folders[folderIndex] = updated;
       _saveFolderToStorage(updated);
       notifyListeners();

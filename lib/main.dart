@@ -617,7 +617,6 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
             // Sync mappings with songs to ensure consistency
             mappingProvider.syncWithSongs(songProvider.songs);
 
-            nfcService.setPauseOnTagRemoval(settingsProvider.pauseOnTagRemoval);
 
             // Set providers for NFCService after initialization
             nfcService.setProviders(
@@ -973,21 +972,6 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                   value: settings.showAudioControlsOnLockscreen,
                   onChanged: (value) {
                     settings.setShowAudioControlsOnLockscreen(value);
-                  },
-                ),
-                SwitchListTile(
-                  secondary: const Icon(Icons.nfc),
-                  title: Text(AppLocalizations.of(context)!.pauseOnTagRemoval),
-                  subtitle: Text(
-                    AppLocalizations.of(context)!.pauseOnTagRemovalDescription,
-                  ),
-                  value: settings.pauseOnTagRemoval,
-                  onChanged: (value) {
-                    settings.setPauseOnTagRemoval(value);
-                    Provider.of<NFCService>(
-                      context,
-                      listen: false,
-                    ).setPauseOnTagRemoval(value);
                   },
                 ),
                 ExpansionTile(
@@ -3196,6 +3180,7 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                 isShuffleEnabled: folder.isShuffleEnabled,
                 isLoopPlaylistEnabled: folder.isLoopPlaylistEnabled,
                 nfcSkipsToNext: folder.nfcSkipsToNext,
+                nfcTagMode: folder.tagMode,
                 connectedNfcUuid: folder.connectedNfcUuid,
                 parentFolderId: folder.id,
               );
@@ -3213,6 +3198,51 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
             },
             child: Text(AppLocalizations.of(dialogContext)!.convert),
           ),
+        ],
+      ),
+    );
+  }
+
+  IconData _nfcTagModeIcon(NfcTagMode mode) => switch (mode) {
+    NfcTagMode.togglePlayPause => Icons.play_circle_outline,
+    NfcTagMode.nextTrack => Icons.skip_next,
+    NfcTagMode.playWhilePresent => Icons.nfc,
+  };
+
+  String _nfcTagModeLabel(AppLocalizations l10n, NfcTagMode mode) =>
+      switch (mode) {
+        NfcTagMode.togglePlayPause => l10n.nfcTagModeToggle,
+        NfcTagMode.nextTrack => l10n.nfcTagModeNextTrack,
+        NfcTagMode.playWhilePresent => l10n.nfcTagModePlayWhilePresent,
+      };
+
+  String _nfcTagModeDescription(AppLocalizations l10n, NfcTagMode mode) =>
+      switch (mode) {
+        NfcTagMode.togglePlayPause => l10n.nfcTagModeToggleDescription,
+        NfcTagMode.nextTrack => l10n.nfcTagModeNextTrackDescription,
+        NfcTagMode.playWhilePresent =>
+          l10n.nfcTagModePlayWhilePresentDescription,
+      };
+
+  Future<NfcTagMode?> _showNfcTagModeDialog(
+    BuildContext context,
+    NfcTagMode current,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    return showDialog<NfcTagMode>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(l10n.nfcTagMode),
+        children: [
+          for (final mode in NfcTagMode.values)
+            ListTile(
+              leading: Icon(_nfcTagModeIcon(mode)),
+              title: Text(_nfcTagModeLabel(l10n, mode)),
+              subtitle: Text(_nfcTagModeDescription(l10n, mode)),
+              trailing: mode == current ? const Icon(Icons.check) : null,
+              selected: mode == current,
+              onTap: () => Navigator.pop(dialogContext, mode),
+            ),
         ],
       ),
     );
@@ -3377,26 +3407,35 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                       },
                     ),
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.skip_next),
-                    title: Text(AppLocalizations.of(context)!.nfcSkipsToNext),
-                    trailing: Switch(
-                      value: folder.nfcSkipsToNext,
-                      onChanged: (value) {
-                        folderProvider.updateFolderNfcSkipsToNext(
-                          folder.id,
-                          value,
-                        );
-                        final updatedFolder = folderProvider.folders.firstWhere(
-                          (f) => f.id == folder.id,
-                        );
-                        setModalState(() {
-                          folder = updatedFolder;
-                        });
-                      },
-                    ),
-                  ),
                 ],
+                if (nfcService.isNfcAvailable)
+                  ListTile(
+                    leading: Icon(_nfcTagModeIcon(folder.tagMode)),
+                    title: Text(AppLocalizations.of(context)!.nfcTagMode),
+                    subtitle: Text(
+                      _nfcTagModeLabel(
+                        AppLocalizations.of(context)!,
+                        folder.tagMode,
+                      ),
+                    ),
+                    onTap: () async {
+                      final mode = await _showNfcTagModeDialog(
+                        context,
+                        folder.tagMode,
+                      );
+                      if (mode == null || mode == folder.tagMode) return;
+                      folderProvider.updateFolderNfcTagMode(folder.id, mode);
+                      // A tag being watched may now belong to another mode.
+                      nfcService.stopTagPresenceMonitoring();
+                      if (!context.mounted) return;
+                      final updatedFolder = folderProvider.folders.firstWhere(
+                        (f) => f.id == folder.id,
+                      );
+                      setModalState(() {
+                        folder = updatedFolder;
+                      });
+                    },
+                  ),
                 ListTile(
                   leading: const Icon(Icons.delete, color: Colors.red),
                   title: Text(
@@ -3444,20 +3483,13 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
         bool isConnecting = false; // Prevent double-click issues
         return StatefulBuilder(
           builder: (dialogContext, setState) {
-            // Listen for NFC changes
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (nfcService.currentNfcUuid != null &&
-                  nfcService.currentNfcUuid != detectedUuid) {
-                setState(() {
-                  detectedUuid = nfcService.currentNfcUuid;
-                });
-              }
-            });
-
             return ListenableBuilder(
               listenable: nfcService,
               builder: (context, _) {
-                final currentUuid = nfcService.currentNfcUuid;
+                // NFCService clears currentNfcUuid shortly after a scan, so
+                // keep the last detected tag until another one is scanned.
+                detectedUuid = nfcService.currentNfcUuid ?? detectedUuid;
+                final currentUuid = detectedUuid;
 
                 return AlertDialog(
                   title: Text(
@@ -4562,7 +4594,7 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
         themeProvider.reload(),
       ]);
       mappingProvider.syncWithSongs(songProvider.songs);
-      nfcService.setPauseOnTagRemoval(settingsProvider.pauseOnTagRemoval);
+      nfcService.stopTagPresenceMonitoring();
 
       if (context.mounted) Navigator.pop(context);
       messenger.showSnackBar(SnackBar(content: Text(l10n.importBackupSuccess)));

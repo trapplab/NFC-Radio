@@ -1,0 +1,5 @@
+## Modificato
+- L'azione del tag si imposta ora per cartella: riproduci/pausa, brano successivo o riproduci finché il tag è appoggiato
+## Risolto
+- "Riproduci il brano successivo" veniva ignorato con "Pausa quando il tag viene rimosso" attivo
+- Il pulsante "Usa questo NFC" spariva poco dopo la scansione di un tag per una cartella

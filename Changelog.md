@@ -13,6 +13,13 @@
 
 # Changelog
 
+## [1.3.1]
+### Changed
+- Tag action is now set per folder: play/pause, next track or play while tag is present
+### Fixed
+- "Play next track on rescan" was ignored when "Pause when tag is removed" was enabled
+- "Use This NFC" button disappeared shortly after scanning a tag for a folder
+
 ## [1.3.0]
 ### Added
 - Import and Export option for app settings

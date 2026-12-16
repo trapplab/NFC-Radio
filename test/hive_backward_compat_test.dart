@@ -78,6 +78,9 @@ void main() {
     expect(f1.lastPlayedPositionMs, 98765);
     expect(f1.nfcSkipsToNext, isTrue);
     expect(f1.parentFolderId, isNull);
+    // Not yet migrated: no stored tag mode, effective mode from legacy flag.
+    expect(f1.nfcTagMode, isNull);
+    expect(f1.tagMode, NfcTagMode.nextTrack);
 
     expect(box.get('f2')!.parentFolderId, 'f1');
 
@@ -89,6 +92,7 @@ void main() {
     expect(f0.isShuffleEnabled, isFalse);
     expect(f0.isLoopPlaylistEnabled, isFalse);
     expect(f0.nfcSkipsToNext, isFalse);
+    expect(f0.tagMode, NfcTagMode.togglePlayPause);
     expect(f0.lastPlayedSongIndex, isNull);
     expect(f0.parentFolderId, isNull);
   });

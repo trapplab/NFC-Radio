@@ -1,0 +1,5 @@
+## Cambiado
+- La acción de la etiqueta se ajusta ahora por carpeta: reproducir/pausar, siguiente pista o reproducir mientras esté la etiqueta
+## Corregido
+- "Reproducir siguiente pista" se ignoraba con "Pausar al retirar la etiqueta" activado
+- El botón "Usar este NFC" desaparecía poco después de escanear una etiqueta para una carpeta

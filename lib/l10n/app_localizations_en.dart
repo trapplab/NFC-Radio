@@ -625,7 +625,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loopPlaylist => 'Loop Playlist';
 
   @override
-  String get nfcSkipsToNext => 'Play next track on rescan';
+  String get nfcTagMode => 'Tag action';
+
+  @override
+  String get nfcTagModeToggle => 'Play/pause';
+
+  @override
+  String get nfcTagModeToggleDescription => 'Each scan toggles play and pause.';
+
+  @override
+  String get nfcTagModeNextTrack => 'Next track';
+
+  @override
+  String get nfcTagModeNextTrackDescription => 'Each scan plays the next track. A song tag restarts the song.';
+
+  @override
+  String get nfcTagModePlayWhilePresent => 'Play while tag is present';
+
+  @override
+  String get nfcTagModePlayWhilePresentDescription => 'Placing the tag plays, removing it pauses.';
 
   @override
   String get folderHasNoSongs => 'Folder has no songs to play';
@@ -712,12 +730,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get convert => 'Convert';
-
-  @override
-  String get pauseOnTagRemoval => 'Pause when tag is removed';
-
-  @override
-  String get pauseOnTagRemovalDescription => 'Placing a tag plays, removing it pauses. Place it again to resume.';
 
   @override
   String get play => 'Play';

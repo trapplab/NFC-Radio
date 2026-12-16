@@ -1,0 +1,5 @@
+## Modifié
+- L'action du tag se règle désormais par dossier : lecture/pause, titre suivant ou lire tant que le tag est posé
+## Corrigé
+- « Lire le titre suivant » était ignoré avec « Mettre en pause au retrait du tag » activé
+- Le bouton « Utiliser ce NFC » disparaissait peu après le scan d'un tag pour un dossier

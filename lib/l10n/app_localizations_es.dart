@@ -625,7 +625,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loopPlaylist => 'Repetir lista';
 
   @override
-  String get nfcSkipsToNext => 'Reproducir siguiente pista al volver a escanear';
+  String get nfcTagMode => 'Acción de la etiqueta';
+
+  @override
+  String get nfcTagModeToggle => 'Reproducir/pausar';
+
+  @override
+  String get nfcTagModeToggleDescription => 'Cada escaneo alterna entre reproducir y pausar.';
+
+  @override
+  String get nfcTagModeNextTrack => 'Siguiente pista';
+
+  @override
+  String get nfcTagModeNextTrackDescription => 'Cada escaneo reproduce la siguiente pista. La etiqueta de una canción la reinicia.';
+
+  @override
+  String get nfcTagModePlayWhilePresent => 'Reproducir mientras esté la etiqueta';
+
+  @override
+  String get nfcTagModePlayWhilePresentDescription => 'Colocar la etiqueta reproduce, retirarla pausa.';
 
   @override
   String get folderHasNoSongs => 'La carpeta no tiene canciones para reproducir';
@@ -712,12 +730,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get convert => 'Convertir';
-
-  @override
-  String get pauseOnTagRemoval => 'Pausar al retirar la etiqueta';
-
-  @override
-  String get pauseOnTagRemovalDescription => 'Colocar una etiqueta reproduce, retirarla pausa. Vuelve a colocarla para continuar.';
 
   @override
   String get play => 'Reproducir';

@@ -66,6 +66,10 @@ class StorageService {
       } else {
         debugPrint('ℹ️ FolderAdapter already registered');
       }
+
+      if (!Hive.isAdapterRegistered(3)) {
+        Hive.registerAdapter(LegacyNfcTagModeAdapter());
+      }
       
       // Open boxes with error handling
       debugPrint('🔧 Opening songs box: $_songsBoxName');
@@ -507,6 +511,11 @@ class StorageService {
   dynamic getSetting(String key, {dynamic defaultValue}) {
     _checkInitialization();
     return _settingsBox!.get(key, defaultValue: defaultValue);
+  }
+
+  Future<void> deleteSetting(String key) async {
+    _checkInitialization();
+    await _settingsBox!.delete(key);
   }
 
   /// Get all settings as a key/value map

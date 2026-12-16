@@ -625,7 +625,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get loopPlaylist => 'Playlist wiederholen';
 
   @override
-  String get nfcSkipsToNext => 'Nächsten Titel bei erneutem Scan abspielen';
+  String get nfcTagMode => 'Tag-Verhalten';
+
+  @override
+  String get nfcTagModeToggle => 'Play/Pause';
+
+  @override
+  String get nfcTagModeToggleDescription => 'Jeder Scan wechselt zwischen Abspielen und Pause.';
+
+  @override
+  String get nfcTagModeNextTrack => 'Nächster Titel';
+
+  @override
+  String get nfcTagModeNextTrackDescription => 'Jeder Scan spielt den nächsten Titel. Ein Song-Tag startet den Song von vorn.';
+
+  @override
+  String get nfcTagModePlayWhilePresent => 'Abspielen solange Tag aufliegt';
+
+  @override
+  String get nfcTagModePlayWhilePresentDescription => 'Tag auflegen spielt ab, Tag entfernen pausiert.';
 
   @override
   String get folderHasNoSongs => 'Ordner hat keine Songs zum Abspielen';
@@ -712,12 +730,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get convert => 'Umwandeln';
-
-  @override
-  String get pauseOnTagRemoval => 'Pausieren, wenn Tag entfernt wird';
-
-  @override
-  String get pauseOnTagRemovalDescription => 'Tag auflegen spielt ab, Tag entfernen pausiert. Erneut auflegen setzt fort.';
 
   @override
   String get play => 'Abspielen';

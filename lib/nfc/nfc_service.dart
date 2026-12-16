@@ -27,15 +27,14 @@ class NFCService with ChangeNotifier {
   FolderProvider? _folderProvider;
   MusicPlayer? _musicPlayer;
 
-  // ── Pause-on-tag-removal ("Toniebox mode") ────────────────────────────────
-  // When enabled, placing a tag always plays/resumes, and the tag is polled
+  // ── Play while present ("Toniebox mode", NfcTagMode.playWhilePresent) ────
+  // Placing a tag of such a folder always plays/resumes, and the tag is polled
   // while it stays on the reader. Once it is gone, playback is paused.
   static const Duration _presenceCheckInterval = Duration(milliseconds: 250);
   // Number of consecutive failed presence probes before the tag is considered
   // removed. Tolerates a single flaky read through e.g. a plastic case.
   // Interval x threshold ≈ how quickly a removal pauses (~0.3–0.5 s).
   static const int _presenceFailureThreshold = 2;
-  bool _pauseOnTagRemoval = false;
   Timer? _presenceTimer;
   bool _presenceProbeInFlight = false;
   int _presenceFailures = 0;
@@ -46,19 +45,7 @@ class NFCService with ChangeNotifier {
   bool get isScanning => _isScanning;
   bool get isProcessingTag => _isProcessingTag;
   bool get isInEditMode => _isInEditMode;
-  bool get pauseOnTagRemoval => _pauseOnTagRemoval;
   bool get isMonitoringTagPresence => _presenceTimer != null;
-
-  /// Enables/disables "pause when tag is removed" mode.
-  ///
-  /// Off (default): a tag scan toggles play/pause.
-  /// On: a tag placed on the reader plays/resumes, removing it pauses.
-  void setPauseOnTagRemoval(bool enabled) {
-    if (_pauseOnTagRemoval == enabled) return;
-    _pauseOnTagRemoval = enabled;
-    debugPrint('🏷️ Pause on tag removal ${enabled ? 'enabled' : 'disabled'}');
-    if (!enabled) stopTagPresenceMonitoring();
-  }
 
   /// Stops watching the currently placed tag without touching playback.
   /// Called e.g. when the app goes to the background, where the reader is
@@ -158,8 +145,11 @@ class NFCService with ChangeNotifier {
     }
   }
 
-  // Find song by NFC UUID with priority logic (only searches open folders)
-  Song? _findSongByUuid(String uuid) {
+  Song? _findSongByUuid(String uuid) => _findSongEntryByUuid(uuid)?.song;
+
+  // Find song by NFC UUID with priority logic (only searches open folders).
+  // Also returns the folder it was found in, whose tag mode applies.
+  ({Song song, Folder folder})? _findSongEntryByUuid(String uuid) {
     if (_songProvider == null || _folderProvider == null) {
       debugPrint('SongProvider or FolderProvider is null');
       return null;
@@ -192,7 +182,7 @@ class NFCService with ChangeNotifier {
             debugPrint(
               'Found song in open folder (position ${folder.position}): ${song.title}',
             );
-            return song; // Return immediately - highest priority
+            return (song: song, folder: folder); // Highest priority
           }
         } catch (_) {
           // Song ID in folder but not in SongProvider - skip
@@ -212,41 +202,55 @@ class NFCService with ChangeNotifier {
     );
   }
 
+  /// Tag mode that applies to [uuid]: the mode of the folder the tag belongs
+  /// to, or of the open folder containing the song the tag belongs to.
+  NfcTagMode? _resolveTagMode(String uuid) {
+    if (!_areProvidersInitialized()) return null;
+    return _findFolderByNfcUuid(uuid)?.tagMode ??
+        _findSongEntryByUuid(uuid)?.folder.tagMode;
+  }
+
   // Process folder NFC tag for playlist playback.
   // Returns a check telling whether the playback is still the one started by
-  // this tag (used by pause-on-tag-removal), or null if nothing was started.
+  // this tag (used by NfcTagMode.playWhilePresent), or null if nothing was
+  // started.
   Future<bool Function()?> _processFolderNfcTag(
     String uuid,
     Folder folder,
   ) async {
     debugPrint('🎶 Folder NFC detected: ${folder.name} (${folder.id})');
+    final mode = folder.tagMode;
 
     // ── Group folder: pick a random child subfolder and play it ──────────
     final children = _folderProvider!.getChildFolders(folder.id);
     if (children.isNotEmpty) {
-      // In pause-on-removal mode, putting the figure back resumes the
-      // subfolder that was interrupted instead of picking a new random one.
-      if (_pauseOnTagRemoval && _musicPlayer!.isPlaylistMode) {
+      // Putting the figure back (play while present) or rescanning to skip
+      // continues the subfolder that is playing instead of picking a new
+      // random one.
+      if (mode != NfcTagMode.togglePlayPause && _musicPlayer!.isPlaylistMode) {
         final current = children.firstWhereOrNull(
           (c) => c.id == _musicPlayer!.currentPlaylistFolderId,
         );
         if (current != null) {
-          return _playLeafFolder(current);
+          return _playLeafFolder(current, mode);
         }
       }
       final target = children[Random().nextInt(children.length)];
       debugPrint(
         '🎲 Group folder – randomly selected subfolder: ${target.name}',
       );
-      return _playLeafFolder(target);
+      return _playLeafFolder(target, mode);
     }
 
     // ── Leaf folder: existing behaviour ──────────────────────────────────
-    return _playLeafFolder(folder);
+    return _playLeafFolder(folder, mode);
   }
 
   /// Start (or resume/pause/skip) playback for a leaf folder.
-  Future<bool Function()?> _playLeafFolder(Folder folder) async {
+  Future<bool Function()?> _playLeafFolder(
+    Folder folder,
+    NfcTagMode mode,
+  ) async {
     final songs = folder.songIds
         .map((id) => _songProvider!.songs.firstWhereOrNull((s) => s.id == id))
         .nonNulls
@@ -265,23 +269,25 @@ class NFCService with ChangeNotifier {
     // Check if currently playing this folder's playlist
     if (_musicPlayer!.isPlaylistMode &&
         _musicPlayer!.currentPlaylistFolderId == folder.id) {
-      if (_pauseOnTagRemoval) {
-        // Tag placed (again): never pause or skip, just make sure it plays.
-        if (_musicPlayer!.isPaused) {
-          debugPrint('▶️ Tag placed again – resuming folder playlist');
-          await _musicPlayer!.resumeMusic();
-        }
-        return ownsPlayback;
-      }
-      if (folder.nfcSkipsToNext) {
-        debugPrint('⏭️ NFC rescan: skipping to next track');
-        await _musicPlayer!.playNext();
-      } else if (_musicPlayer!.isPlaying) {
-        debugPrint('⏸️ Pausing folder playlist');
-        await _musicPlayer!.pauseMusic();
-      } else if (_musicPlayer!.isPaused) {
-        debugPrint('▶️ Resuming folder playlist');
-        await _musicPlayer!.resumeMusic();
+      switch (mode) {
+        case NfcTagMode.playWhilePresent:
+          // Tag placed (again): never pause or skip, just make sure it plays.
+          if (_musicPlayer!.isPaused) {
+            debugPrint('▶️ Tag placed again – resuming folder playlist');
+            await _musicPlayer!.resumeMusic();
+          }
+          return ownsPlayback;
+        case NfcTagMode.nextTrack:
+          debugPrint('⏭️ NFC rescan: skipping to next track');
+          await _musicPlayer!.playNext();
+        case NfcTagMode.togglePlayPause:
+          if (_musicPlayer!.isPlaying) {
+            debugPrint('⏸️ Pausing folder playlist');
+            await _musicPlayer!.pauseMusic();
+          } else if (_musicPlayer!.isPaused) {
+            debugPrint('▶️ Resuming folder playlist');
+            await _musicPlayer!.resumeMusic();
+          }
       }
       return null;
     }
@@ -295,7 +301,7 @@ class NFCService with ChangeNotifier {
       startIndex: folder.lastPlayedSongIndex,
       startPositionMs: folder.lastPlayedPositionMs ?? 0,
     );
-    return ownsPlayback;
+    return mode == NfcTagMode.playWhilePresent ? ownsPlayback : null;
   }
 
   // Handle NFC tag discovery with music integration
@@ -319,7 +325,9 @@ class NFCService with ChangeNotifier {
       }
 
       final now = DateTime.now();
-      final presenceMode = _pauseOnTagRemoval;
+      final presenceMode =
+          !_isInEditMode &&
+          _resolveTagMode(uuid) == NfcTagMode.playWhilePresent;
 
       // Global cooldown to prevent rapid-fire scans of any tag (1000ms).
       // Not needed in pause-on-removal mode: placing a tag is idempotent
@@ -357,7 +365,7 @@ class NFCService with ChangeNotifier {
       debugPrint('⚡ Executing NFC processing for: $uuid');
       try {
         final ownsPlayback = await _processNfcTag(uuid);
-        if (presenceMode && _pauseOnTagRemoval && ownsPlayback != null) {
+        if (ownsPlayback != null) {
           _startTagPresenceMonitoring(tag, uuid, ownsPlayback);
         }
       } finally {
@@ -467,8 +475,9 @@ class NFCService with ChangeNotifier {
     }
 
     // Step 2: Find the song
-    final song = _findSongByUuid(uuid);
-    if (song == null || song.filePath.isEmpty) {
+    final entry = _findSongEntryByUuid(uuid);
+    final song = entry?.song;
+    if (entry == null || song == null || song.filePath.isEmpty) {
       debugPrint('❌ No song found for UUID: $uuid');
       debugPrint('❌ Available songs: ${_songProvider!.songs.length}');
       for (int i = 0; i < _songProvider!.songs.length; i++) {
@@ -519,13 +528,28 @@ class NFCService with ChangeNotifier {
       '🎵 - Currently stopped on this song: $isCurrentlyStoppedOnThisSong',
     );
 
+    final mode = entry.folder.tagMode;
+    debugPrint('🎵 - Tag mode (folder "${entry.folder.name}"): ${mode.name}');
+
     bool ownsPlayback() => _musicPlayer!.currentMusicFilePath == song.filePath;
     bool Function()? result;
 
     // Step 4: Execute action with retry mechanism
     try {
-      if (_pauseOnTagRemoval) {
-        // Pause-on-removal mode: placing the tag always plays/resumes.
+      if (mode == NfcTagMode.nextTrack &&
+          (isCurrentlyPlayingThisSong || isCurrentlyPausedOnThisSong)) {
+        // A single song has no next track: rescanning restarts it.
+        debugPrint('⏮️ Action: RESTART song from the beginning');
+        await _musicPlayer!.seekTo(Duration.zero, persist: true);
+        if (isCurrentlyPausedOnThisSong) {
+          await _executeWithRetry(
+            'resume',
+            () => _musicPlayer!.resumeMusic(),
+            2,
+          );
+        }
+      } else if (mode == NfcTagMode.playWhilePresent) {
+        // Placing the tag always plays/resumes.
         if (isCurrentlyPlayingThisSong) {
           debugPrint('▶️ Action: KEEP PLAYING (tag placed again)');
         } else if (isCurrentlyPausedOnThisSong) {
