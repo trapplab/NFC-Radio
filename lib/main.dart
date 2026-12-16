@@ -24,6 +24,7 @@ import 'config/config.dart';
 import 'iap/iap_service.dart';
 import 'services/audio_intent_service.dart';
 import 'services/github_audio_service.dart';
+import 'services/backup_service.dart';
 import 'models/github_audio_folder.dart';
 import 'config/settings_provider.dart';
 import 'config/theme_provider.dart';
@@ -1118,6 +1119,32 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                   ],
                 ),
                 const ColorChooser(),
+                SettingsSectionHeader(
+                  AppLocalizations.of(context)!.backupSection,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.upload_file_outlined),
+                  title: Text(AppLocalizations.of(context)!.exportBackup),
+                  subtitle: Text(
+                    AppLocalizations.of(context)!.exportBackupDescription,
+                  ),
+                  trailing:
+                      AppConfig.isGooglePlayRelease && !iapService.isPremium
+                      ? Icon(
+                          Icons.workspace_premium_outlined,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () => _exportBackup(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.download_outlined),
+                  title: Text(AppLocalizations.of(context)!.importBackup),
+                  subtitle: Text(
+                    AppLocalizations.of(context)!.importBackupDescription,
+                  ),
+                  onTap: () => _confirmImportBackup(context),
+                ),
                 SettingsSectionHeader(
                   AppLocalizations.of(context)!.aboutSection,
                 ),
@@ -4366,6 +4393,188 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
         ],
       ),
     );
+  }
+
+  void _showBackupProgressDialog(BuildContext context, String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text(message),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showExportPremiumDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.upgradeToPremium),
+        content: Text(l10n.exportPremiumRequired),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.later),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await IAPService.instance.buyPremium();
+            },
+            child: Text(l10n.upgrade),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportBackup(BuildContext context) async {
+    if (AppConfig.isGooglePlayRelease && !IAPService.instance.isPremium) {
+      _showExportPremiumDialog(context);
+      return;
+    }
+
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    await Provider.of<MusicPlayer>(
+      context,
+      listen: false,
+    ).saveCurrentPosition();
+    if (!context.mounted) return;
+
+    _showBackupProgressDialog(context, l10n.creatingBackup);
+    String? zipPath;
+    try {
+      zipPath = await BackupService.instance.createBackupFile(
+        appVersion: _appVersion,
+      );
+    } catch (e) {
+      debugPrint('❌ Backup export failed: $e');
+      if (context.mounted) Navigator.pop(context);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.exportBackupFailed(e.toString())),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+    if (context.mounted) Navigator.pop(context);
+
+    try {
+      final location = await BackupService.instance.saveBackupFile(zipPath);
+      if (location != null) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.exportBackupSuccess(location))),
+        );
+      }
+    } catch (e) {
+      debugPrint('❌ Saving backup failed: $e');
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.exportBackupFailed(e.toString())),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _confirmImportBackup(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.importBackupTitle),
+        content: Text(l10n.importBackupWarning),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _importBackup(context);
+            },
+            child: Text(l10n.importButton),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _importBackup(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final musicPlayer = Provider.of<MusicPlayer>(context, listen: false);
+    final songProvider = Provider.of<SongProvider>(context, listen: false);
+    final folderProvider = Provider.of<FolderProvider>(context, listen: false);
+    final mappingProvider = Provider.of<NFCMusicMappingProvider>(
+      context,
+      listen: false,
+    );
+    final settingsProvider = Provider.of<SettingsProvider>(
+      context,
+      listen: false,
+    );
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final nfcService = Provider.of<NFCService>(context, listen: false);
+    final sleepTimer = Provider.of<SleepTimerService>(context, listen: false);
+
+    void showError(String message) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: Colors.red),
+      );
+    }
+
+    String? zipPath;
+    try {
+      zipPath = await BackupService.instance.pickBackupFile();
+    } catch (e) {
+      debugPrint('❌ Picking backup failed: $e');
+      showError(l10n.importBackupFailed(e.toString()));
+      return;
+    }
+    if (zipPath == null || !context.mounted) return;
+
+    _showBackupProgressDialog(context, l10n.restoringBackup);
+    try {
+      if (sleepTimer.isActive) sleepTimer.cancel();
+      await musicPlayer.stopMusic();
+      await BackupService.instance.restoreBackup(zipPath);
+
+      await Future.wait([
+        songProvider.reload(),
+        folderProvider.reload(),
+        mappingProvider.reload(),
+        settingsProvider.reload(),
+        themeProvider.reload(),
+      ]);
+      mappingProvider.syncWithSongs(songProvider.songs);
+      nfcService.setPauseOnTagRemoval(settingsProvider.pauseOnTagRemoval);
+
+      if (context.mounted) Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.importBackupSuccess)));
+    } on InvalidBackupException catch (e) {
+      debugPrint('❌ Invalid backup: $e');
+      if (context.mounted) Navigator.pop(context);
+      showError(l10n.invalidBackupFile);
+    } catch (e) {
+      debugPrint('❌ Backup import failed: $e');
+      if (context.mounted) Navigator.pop(context);
+      showError(l10n.importBackupFailed(e.toString()));
+    }
   }
 
   void _showUpgradeDialog(BuildContext context) {

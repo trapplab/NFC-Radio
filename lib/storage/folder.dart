@@ -311,6 +311,17 @@ class FolderProvider with ChangeNotifier {
     }
   }
 
+  /// Reload all folders from storage, e.g. after a backup was restored
+  Future<void> reload() async {
+    final storedFolders = _storageService.getAllFolders()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    _folders
+      ..clear()
+      ..addAll(storedFolders);
+    _isInitialized = true;
+    notifyListeners();
+  }
+
   /// Called when premium status changes
   void _onPremiumChanged() {
     notifyListeners();

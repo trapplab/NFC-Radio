@@ -767,4 +767,55 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get aboutSection => 'Informazioni';
+
+  @override
+  String get backupSection => 'Backup';
+
+  @override
+  String get exportBackup => 'Esporta dati';
+
+  @override
+  String get exportBackupDescription => 'Salva tutti i file audio e le impostazioni in un file ZIP';
+
+  @override
+  String get importBackup => 'Importa dati';
+
+  @override
+  String get importBackupDescription => 'Ripristina file audio e impostazioni da un file ZIP';
+
+  @override
+  String get creatingBackup => 'Creazione del backup...';
+
+  @override
+  String get restoringBackup => 'Ripristino del backup...';
+
+  @override
+  String exportBackupSuccess(String location) {
+    return 'Backup salvato: $location';
+  }
+
+  @override
+  String exportBackupFailed(String error) {
+    return 'Esportazione non riuscita: $error';
+  }
+
+  @override
+  String get importBackupTitle => 'Importare il backup?';
+
+  @override
+  String get importBackupWarning => 'Tutte le cartelle, i file audio, i collegamenti ai tag NFC e le impostazioni attuali verranno sostituiti dal contenuto del backup. L\'operazione non può essere annullata.';
+
+  @override
+  String get importBackupSuccess => 'Backup importato correttamente';
+
+  @override
+  String importBackupFailed(String error) {
+    return 'Importazione non riuscita: $error';
+  }
+
+  @override
+  String get invalidBackupFile => 'Il file selezionato non è un backup valido di NFC Radio.';
+
+  @override
+  String get exportPremiumRequired => 'L\'esportazione dei dati è una funzione Premium. Passa a Premium per esportare tutti i file audio e le impostazioni.';
 }

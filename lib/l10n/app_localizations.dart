@@ -1414,6 +1414,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About'**
   String get aboutSection;
+
+  /// No description provided for @backupSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backupSection;
+
+  /// No description provided for @exportBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get exportBackup;
+
+  /// No description provided for @exportBackupDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all audio files and settings as a ZIP file'**
+  String get exportBackupDescription;
+
+  /// No description provided for @importBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Import data'**
+  String get importBackup;
+
+  /// No description provided for @importBackupDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore audio files and settings from a ZIP file'**
+  String get importBackupDescription;
+
+  /// No description provided for @creatingBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating backup...'**
+  String get creatingBackup;
+
+  /// No description provided for @restoringBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring backup...'**
+  String get restoringBackup;
+
+  /// No description provided for @exportBackupSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved: {location}'**
+  String exportBackupSuccess(String location);
+
+  /// No description provided for @exportBackupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed: {error}'**
+  String exportBackupFailed(String error);
+
+  /// No description provided for @importBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import backup?'**
+  String get importBackupTitle;
+
+  /// No description provided for @importBackupWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'All current folders, audio files, NFC tag connections and settings will be replaced by the content of the backup. This cannot be undone.'**
+  String get importBackupWarning;
+
+  /// No description provided for @importBackupSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup imported successfully'**
+  String get importBackupSuccess;
+
+  /// No description provided for @importBackupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed: {error}'**
+  String importBackupFailed(String error);
+
+  /// No description provided for @invalidBackupFile.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected file is not a valid NFC Radio backup.'**
+  String get invalidBackupFile;
+
+  /// No description provided for @exportPremiumRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting your data is a Premium feature. Upgrade to Premium to export all audio files and settings.'**
+  String get exportPremiumRequired;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

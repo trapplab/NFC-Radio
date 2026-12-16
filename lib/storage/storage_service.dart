@@ -508,4 +508,19 @@ class StorageService {
     _checkInitialization();
     return _settingsBox!.get(key, defaultValue: defaultValue);
   }
+
+  /// Get all settings as a key/value map
+  Map<String, dynamic> getAllSettings() {
+    _checkInitialization();
+    return {
+      for (final key in _settingsBox!.keys) key.toString(): _settingsBox!.get(key),
+    };
+  }
+
+  /// Replace all settings with the given values
+  Future<void> replaceAllSettings(Map<String, dynamic> values) async {
+    _checkInitialization();
+    await _settingsBox!.clear();
+    await _settingsBox!.putAll(values);
+  }
 }

@@ -52,6 +52,7 @@ dependencies:
   screen_brightness: ^2.1.11
   path_provider: ^2.1.2
   collection: ^1.18.0
+  archive: ^4.0.0
 
   # Splash screen: to update run `dart run flutter_native_splash:create`
   flutter_native_splash: ^2.4.7

@@ -249,5 +249,41 @@
     }
   },
   "emptyStateTitle": "Let's build your radio",
-  "aboutSection": "About"
+  "aboutSection": "About",
+  "backupSection": "Backup",
+  "exportBackup": "Export data",
+  "exportBackupDescription": "Save all audio files and settings as a ZIP file",
+  "importBackup": "Import data",
+  "importBackupDescription": "Restore audio files and settings from a ZIP file",
+  "creatingBackup": "Creating backup...",
+  "restoringBackup": "Restoring backup...",
+  "exportBackupSuccess": "Backup saved: {location}",
+  "@exportBackupSuccess": {
+    "placeholders": {
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "exportBackupFailed": "Export failed: {error}",
+  "@exportBackupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "importBackupTitle": "Import backup?",
+  "importBackupWarning": "All current folders, audio files, NFC tag connections and settings will be replaced by the content of the backup. This cannot be undone.",
+  "importBackupSuccess": "Backup imported successfully",
+  "importBackupFailed": "Import failed: {error}",
+  "@importBackupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidBackupFile": "The selected file is not a valid NFC Radio backup.",
+  "exportPremiumRequired": "Exporting your data is a Premium feature. Upgrade to Premium to export all audio files and settings."
 }

@@ -80,6 +80,15 @@ class NFCMusicMappingProvider with ChangeNotifier {
     }
   }
 
+  /// Reload all mappings from storage, e.g. after a backup was restored
+  Future<void> reload() async {
+    _mappings
+      ..clear()
+      ..addAll(_storageService.getAllMappings());
+    _isInitialized = true;
+    notifyListeners();
+  }
+
   void addMapping(NFCMusicMapping mapping) {
     // Remove any existing mapping for this song
     _mappings.removeWhere((m) => m.songId == mapping.songId);

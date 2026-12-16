@@ -228,5 +228,20 @@
   "audioFileCount": "{count, plural, =0{Nessun file audio} =1{1 file audio} other{{count} file audio}}",
   "subfolderCount": "{count, plural, =1{1 sottocartella} other{{count} sottocartelle}}",
   "emptyStateTitle": "Creiamo la tua radio",
-  "aboutSection": "Informazioni"
+  "aboutSection": "Informazioni",
+  "backupSection": "Backup",
+  "exportBackup": "Esporta dati",
+  "exportBackupDescription": "Salva tutti i file audio e le impostazioni in un file ZIP",
+  "importBackup": "Importa dati",
+  "importBackupDescription": "Ripristina file audio e impostazioni da un file ZIP",
+  "creatingBackup": "Creazione del backup...",
+  "restoringBackup": "Ripristino del backup...",
+  "exportBackupSuccess": "Backup salvato: {location}",
+  "exportBackupFailed": "Esportazione non riuscita: {error}",
+  "importBackupTitle": "Importare il backup?",
+  "importBackupWarning": "Tutte le cartelle, i file audio, i collegamenti ai tag NFC e le impostazioni attuali verranno sostituiti dal contenuto del backup. L'operazione non può essere annullata.",
+  "importBackupSuccess": "Backup importato correttamente",
+  "importBackupFailed": "Importazione non riuscita: {error}",
+  "invalidBackupFile": "Il file selezionato non è un backup valido di NFC Radio.",
+  "exportPremiumRequired": "L'esportazione dei dati è una funzione Premium. Passa a Premium per esportare tutti i file audio e le impostazioni."
 }

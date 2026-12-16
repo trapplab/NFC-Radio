@@ -36,7 +36,11 @@ class SettingsProvider with ChangeNotifier {
 
   Future<void> initialize() async {
     if (_isInitialized) return;
+    await reload();
+  }
 
+  /// Reload all settings from storage, e.g. after a backup was restored
+  Future<void> reload() async {
     _filterAudioOnly = StorageService.instance.getSetting(_keyFilterAudioOnly, defaultValue: true);
     _useSystemOverlay = StorageService.instance.getSetting(_keyUseSystemOverlay, defaultValue: false);
     _showAudioControlsOnLockscreen = StorageService.instance.getSetting(_keyShowAudioControlsOnLockscreen, defaultValue: false);

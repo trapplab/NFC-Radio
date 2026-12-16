@@ -51,6 +51,14 @@ class ThemeProvider with ChangeNotifier {
     }
   }
 
+  /// Reload the theme color from storage, e.g. after a backup was restored
+  Future<void> reload() async {
+    final box = await Hive.openBox(_boxName);
+    final colorValue = box.get(_colorKey);
+    _currentColor = colorValue is int ? Color(colorValue) : Colors.white;
+    notifyListeners();
+  }
+
   Future<void> setColor(Color color) async {
     _currentColor = color;
     final box = await Hive.openBox(_boxName);

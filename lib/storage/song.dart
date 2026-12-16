@@ -114,6 +114,15 @@ class SongProvider with ChangeNotifier {
     }
   }
 
+  /// Reload all songs from storage, e.g. after a backup was restored
+  Future<void> reload() async {
+    _songs
+      ..clear()
+      ..addAll(_storageService.getAllSongs());
+    _isInitialized = true;
+    notifyListeners();
+  }
+
   void addSong(Song song) {
     _songs.add(song);
     _saveSongToStorage(song);

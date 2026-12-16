@@ -15,11 +15,15 @@ class MainActivity : FlutterActivity() {
     companion object {
         const val CHANNEL_NAME = "com.trapplab.nfc_radio/audio_picker"
         private const val REQUEST_CODE_PICK_AUDIO = 1001
+        private const val REQUEST_CODE_SAVE_BACKUP = 1002
+        private const val REQUEST_CODE_PICK_BACKUP = 1003
         private const val TAG = "MainActivity"
     }
 
     private var methodChannel: MethodChannel? = null
     private var pendingPickResult: MethodChannel.Result? = null
+    private var pendingBackupResult: MethodChannel.Result? = null
+    private var pendingBackupSourcePath: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -42,6 +46,16 @@ class MainActivity : FlutterActivity() {
                         result.error("INVALID_ARGUMENT", "Package name is null", null)
                     }
                 }
+                "saveBackup" -> {
+                    val sourcePath = call.argument<String>("sourcePath")
+                    val fileName = call.argument<String>("fileName") ?: "nfc_radio_backup.zip"
+                    if (sourcePath == null) {
+                        result.error("INVALID_ARGUMENT", "Source path is null", null)
+                    } else {
+                        saveBackup(sourcePath, fileName, result)
+                    }
+                }
+                "pickBackup" -> pickBackup(result)
                 else -> result.notImplemented()
             }
         }
@@ -82,8 +96,88 @@ class MainActivity : FlutterActivity() {
         startActivityForResult(Intent.createChooser(intent, "Select Audio App"), REQUEST_CODE_PICK_AUDIO)
     }
 
+    private fun saveBackup(sourcePath: String, fileName: String, result: MethodChannel.Result) {
+        pendingBackupResult?.success(false)
+        pendingBackupResult = result
+        pendingBackupSourcePath = sourcePath
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/zip"
+            putExtra(Intent.EXTRA_TITLE, fileName)
+        }
+        startActivityForResult(intent, REQUEST_CODE_SAVE_BACKUP)
+    }
+
+    private fun pickBackup(result: MethodChannel.Result) {
+        pendingBackupResult?.success(null)
+        pendingBackupResult = result
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+            )
+        }
+        startActivityForResult(intent, REQUEST_CODE_PICK_BACKUP)
+    }
+
+    private fun handleSaveBackupResult(resultCode: Int, data: Intent?) {
+        val result = pendingBackupResult
+        val sourcePath = pendingBackupSourcePath
+        pendingBackupResult = null
+        pendingBackupSourcePath = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null || sourcePath == null) {
+            result?.success(false)
+            return
+        }
+        Thread {
+            try {
+                contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                    File(sourcePath).inputStream().use { input -> input.copyTo(output) }
+                } ?: throw IllegalStateException("Cannot open output stream")
+                runOnUiThread { result?.success(true) }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error saving backup", e)
+                runOnUiThread { result?.error("SAVE_FAILED", e.message, null) }
+            }
+        }.start()
+    }
+
+    private fun handlePickBackupResult(resultCode: Int, data: Intent?) {
+        val result = pendingBackupResult
+        pendingBackupResult = null
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            result?.success(null)
+            return
+        }
+        Thread {
+            try {
+                val destFile = File(cacheDir, "backup_import_${System.currentTimeMillis()}.zip")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(destFile).use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("Cannot open input stream")
+                runOnUiThread { result?.success(destFile.absolutePath) }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error reading backup", e)
+                runOnUiThread { result?.error("PICK_FAILED", e.message, null) }
+            }
+        }.start()
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == REQUEST_CODE_SAVE_BACKUP) {
+            handleSaveBackupResult(resultCode, data)
+            return
+        }
+        if (requestCode == REQUEST_CODE_PICK_BACKUP) {
+            handlePickBackupResult(resultCode, data)
+            return
+        }
 
         if (requestCode == REQUEST_CODE_PICK_AUDIO) {
             if (resultCode == Activity.RESULT_OK) {
