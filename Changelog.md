@@ -13,9 +13,11 @@
 
 # Changelog
 
-## [1.3.1]
+## [1.4.0]
 ### Changed
 - Tag action is now set per folder: play/pause, next track or play while tag is present
+- Import adds the backup to the existing data instead of replacing it, already used NFC tags are not connected
+- Export can be limited to selected folders
 ### Fixed
 - "Play next track on rescan" was ignored when "Pause when tag is removed" was enabled
 - "Use This NFC" button disappeared shortly after scanning a tag for a folder

@@ -1,5 +1,7 @@
 ## Modifié
 - L'action du tag se règle désormais par dossier : lecture/pause, titre suivant ou lire tant que le tag est posé
+- L'import ajoute aux données existantes au lieu de les remplacer
+- Export de dossiers sélectionnés
 ## Corrigé
 - « Lire le titre suivant » était ignoré avec « Mettre en pause au retrait du tag » activé
 - Le bouton « Utiliser ce NFC » disparaissait peu après le scan d'un tag pour un dossier

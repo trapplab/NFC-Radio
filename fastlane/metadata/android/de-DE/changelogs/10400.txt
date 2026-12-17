@@ -1,5 +1,7 @@
 ## Geändert
 - Tag-Verhalten wird jetzt pro Ordner eingestellt: Play/Pause, nächster Titel oder abspielen solange Tag aufliegt
+- Import ergänzt die vorhandenen Daten, statt sie zu ersetzen
+- Export ausgewählter Ordner
 ## Behoben
 - "Nächsten Titel bei erneutem Scan" wurde ignoriert, wenn "Pausieren, wenn Tag entfernt wird" aktiv war
 - "Diesen NFC verwenden"-Button verschwand kurz nach dem Scannen eines Tags für einen Ordner
