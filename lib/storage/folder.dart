@@ -21,6 +21,12 @@ enum NfcTagMode {
   playWhilePresent,
 }
 
+/// Limits of the free Google Play version.
+abstract final class FreeLimits {
+  static const int folders = 2;
+  static const int songsPerFolder = 6;
+}
+
 /// Reads [Folder.nfcTagModeName] values that a pre-release build stored as
 /// an enum with its own adapter (typeId 3, one byte = enum index). Without
 /// it, such boxes cannot be opened. Strings are written as a Hive built-in
@@ -227,6 +233,10 @@ class FolderProvider with ChangeNotifier {
     return IAPService.instance.isPremium;
   }
 
+  /// Whether the limits of the free Google Play version apply.
+  bool get hasFreeLimits =>
+      AppConfig.isGooglePlayRelease && !isPremiumUnlocked;
+
   /// Check if the folder limit is reached
   bool isFolderLimitReached() {
     // GitHub and F-Droid are always unrestricted
@@ -235,7 +245,7 @@ class FolderProvider with ChangeNotifier {
     // Google Play: restricted unless premium unlocked
     return AppConfig.isGooglePlayRelease &&
         !isPremiumUnlocked &&
-        _folders.length >= 2;
+        _folders.length >= FreeLimits.folders;
   }
 
   /// Check if the song limit is reached for a specific folder
@@ -249,7 +259,8 @@ class FolderProvider with ChangeNotifier {
         (folder) => folder.id == folderId,
       );
       if (folderIndex != -1) {
-        return _folders[folderIndex].songIds.length >= 6;
+        return _folders[folderIndex].songIds.length >=
+            FreeLimits.songsPerFolder;
       }
     }
     return false;

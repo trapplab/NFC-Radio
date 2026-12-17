@@ -4479,6 +4479,16 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
 
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
+    final roots = Provider.of<FolderProvider>(
+      context,
+      listen: false,
+    ).rootFolders;
+    Set<String>? folderIds;
+    if (roots.isNotEmpty) {
+      final selected = await _showExportSelectionDialog(context, roots);
+      if (selected == null || !context.mounted) return;
+      if (selected.length < roots.length) folderIds = selected;
+    }
     await Provider.of<MusicPlayer>(
       context,
       listen: false,
@@ -4490,6 +4500,7 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
     try {
       zipPath = await BackupService.instance.createBackupFile(
         appVersion: _appVersion,
+        folderIds: folderIds,
       );
     } catch (e) {
       debugPrint('❌ Backup export failed: $e');
@@ -4522,6 +4533,73 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
     }
   }
 
+  /// Lets the user choose which root folders to export; all are selected by
+  /// default. Returns the selected folder IDs, or null if cancelled.
+  Future<Set<String>?> _showExportSelectionDialog(
+    BuildContext context,
+    List<Folder> roots,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    final selected = {for (final folder in roots) folder.id};
+    return showDialog<Set<String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setState) {
+          final all = selected.length == roots.length;
+          return AlertDialog(
+            title: Text(l10n.exportSelectTitle),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  CheckboxListTile(
+                    tristate: true,
+                    value: all ? true : (selected.isEmpty ? false : null),
+                    title: Text(l10n.exportEverything),
+                    subtitle: Text(l10n.exportEverythingDescription),
+                    onChanged: (_) => setState(() {
+                      if (all) {
+                        selected.clear();
+                      } else {
+                        selected.addAll(roots.map((f) => f.id));
+                      }
+                    }),
+                  ),
+                  const Divider(),
+                  for (final folder in roots)
+                    CheckboxListTile(
+                      value: selected.contains(folder.id),
+                      title: Text(folder.name),
+                      onChanged: (value) => setState(() {
+                        if (value == true) {
+                          selected.add(folder.id);
+                        } else {
+                          selected.remove(folder.id);
+                        }
+                      }),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.cancel),
+              ),
+              ElevatedButton(
+                onPressed: selected.isEmpty
+                    ? null
+                    : () => Navigator.pop(dialogContext, {...selected}),
+                child: Text(l10n.exportButton),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   void _confirmImportBackup(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     showDialog(
@@ -4549,7 +4627,6 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
   Future<void> _importBackup(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    final musicPlayer = Provider.of<MusicPlayer>(context, listen: false);
     final songProvider = Provider.of<SongProvider>(context, listen: false);
     final folderProvider = Provider.of<FolderProvider>(context, listen: false);
     final mappingProvider = Provider.of<NFCMusicMappingProvider>(
@@ -4562,7 +4639,6 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
     );
     final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
     final nfcService = Provider.of<NFCService>(context, listen: false);
-    final sleepTimer = Provider.of<SleepTimerService>(context, listen: false);
 
     void showError(String message) {
       messenger.showSnackBar(
@@ -4582,9 +4658,15 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
 
     _showBackupProgressDialog(context, l10n.restoringBackup);
     try {
-      if (sleepTimer.isActive) sleepTimer.cancel();
-      await musicPlayer.stopMusic();
-      await BackupService.instance.restoreBackup(zipPath);
+      final result = await BackupService.instance.importBackup(
+        zipPath,
+        limits: folderProvider.hasFreeLimits
+            ? const ImportLimits(
+                maxFolders: FreeLimits.folders,
+                maxSongsPerFolder: FreeLimits.songsPerFolder,
+              )
+            : null,
+      );
 
       await Future.wait([
         songProvider.reload(),
@@ -4597,7 +4679,22 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
       nfcService.stopTagPresenceMonitoring();
 
       if (context.mounted) Navigator.pop(context);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.importBackupSuccess)));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            [
+              l10n.importBackupSuccess(result.folders, result.songs),
+              if (result.unlinkedTags > 0)
+                l10n.importBackupTagsUnlinked(result.unlinkedTags),
+              if (result.skippedFolders > 0 || result.skippedSongs > 0)
+                l10n.importBackupLimitReached(
+                  result.skippedFolders,
+                  result.skippedSongs,
+                ),
+            ].join('\n'),
+          ),
+        ),
+      );
     } on InvalidBackupException catch (e) {
       debugPrint('❌ Invalid backup: $e');
       if (context.mounted) Navigator.pop(context);

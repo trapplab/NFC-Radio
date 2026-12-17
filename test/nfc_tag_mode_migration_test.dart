@@ -98,7 +98,7 @@ void main() {
       );
     File(zipPath).writeAsBytesSync(ZipEncoder().encode(archive));
 
-    await BackupService.instance.restoreBackup(zipPath);
+    await BackupService.instance.importBackup(zipPath);
     await provider.reload();
 
     expect(await storedModes(), {
@@ -121,7 +121,7 @@ void main() {
 
     final zipPath = await BackupService.instance.createBackupFile();
     await storage.clearAllData();
-    await BackupService.instance.restoreBackup(zipPath);
+    await BackupService.instance.importBackup(zipPath);
     await provider.reload();
 
     expect(await storedModes(), {'a': NfcTagMode.playWhilePresent});

@@ -256,11 +256,11 @@
   "aboutSection": "About",
   "backupSection": "Backup",
   "exportBackup": "Export data",
-  "exportBackupDescription": "Save all audio files and settings as a ZIP file",
+  "exportBackupDescription": "Save audio files and settings as a ZIP file",
   "importBackup": "Import data",
-  "importBackupDescription": "Restore audio files and settings from a ZIP file",
+  "importBackupDescription": "Add audio files and folders from a ZIP file",
   "creatingBackup": "Creating backup...",
-  "restoringBackup": "Restoring backup...",
+  "restoringBackup": "Importing backup...",
   "exportBackupSuccess": "Backup saved: {location}",
   "@exportBackupSuccess": {
     "placeholders": {
@@ -278,8 +278,37 @@
     }
   },
   "importBackupTitle": "Import backup?",
-  "importBackupWarning": "All current folders, audio files, NFC tag connections and settings will be replaced by the content of the backup. This cannot be undone.",
-  "importBackupSuccess": "Backup imported successfully",
+  "importBackupWarning": "The folders and audio files of the backup are added to your existing data. Nothing is deleted. NFC tags that are already connected stay with your existing folders and audio files and are not connected to the imported ones.",
+  "importBackupSuccess": "Imported {folders} folders and {songs} audio files",
+  "@importBackupSuccess": {
+    "placeholders": {
+      "folders": {
+        "type": "int"
+      },
+      "songs": {
+        "type": "int"
+      }
+    }
+  },
+  "importBackupTagsUnlinked": "{count} NFC tags were already in use and were not connected",
+  "@importBackupTagsUnlinked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importBackupLimitReached": "Limit of the free version reached: {folders} folders and {songs} audio files were not imported",
+  "@importBackupLimitReached": {
+    "placeholders": {
+      "folders": {
+        "type": "int"
+      },
+      "songs": {
+        "type": "int"
+      }
+    }
+  },
   "importBackupFailed": "Import failed: {error}",
   "@importBackupFailed": {
     "placeholders": {
@@ -289,5 +318,9 @@
     }
   },
   "invalidBackupFile": "The selected file is not a valid NFC Radio backup.",
-  "exportPremiumRequired": "Exporting your data is a Premium feature. Upgrade to Premium to export all audio files and settings."
+  "exportPremiumRequired": "Exporting your data is a Premium feature. Upgrade to Premium to export all audio files and settings.",
+  "exportSelectTitle": "What do you want to export?",
+  "exportEverything": "Everything",
+  "exportEverythingDescription": "All folders, audio files and settings",
+  "exportButton": "Export"
 }

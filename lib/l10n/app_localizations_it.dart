@@ -787,19 +787,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get exportBackup => 'Esporta dati';
 
   @override
-  String get exportBackupDescription => 'Salva tutti i file audio e le impostazioni in un file ZIP';
+  String get exportBackupDescription => 'Salva file audio e impostazioni in un file ZIP';
 
   @override
   String get importBackup => 'Importa dati';
 
   @override
-  String get importBackupDescription => 'Ripristina file audio e impostazioni da un file ZIP';
+  String get importBackupDescription => 'Aggiungi file audio e cartelle da un file ZIP';
 
   @override
   String get creatingBackup => 'Creazione del backup...';
 
   @override
-  String get restoringBackup => 'Ripristino del backup...';
+  String get restoringBackup => 'Importazione del backup...';
 
   @override
   String exportBackupSuccess(String location) {
@@ -815,10 +815,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get importBackupTitle => 'Importare il backup?';
 
   @override
-  String get importBackupWarning => 'Tutte le cartelle, i file audio, i collegamenti ai tag NFC e le impostazioni attuali verranno sostituiti dal contenuto del backup. L\'operazione non può essere annullata.';
+  String get importBackupWarning => 'Le cartelle e i file audio del backup vengono aggiunti ai tuoi dati esistenti. Non viene eliminato nulla. I tag NFC già collegati restano associati alle tue cartelle e ai tuoi file audio esistenti e non vengono collegati a quelli importati.';
 
   @override
-  String get importBackupSuccess => 'Backup importato correttamente';
+  String importBackupSuccess(int folders, int songs) {
+    return 'Importati $folders cartelle e $songs file audio';
+  }
+
+  @override
+  String importBackupTagsUnlinked(int count) {
+    return '$count tag NFC erano già in uso e non sono stati collegati';
+  }
+
+  @override
+  String importBackupLimitReached(int folders, int songs) {
+    return 'Limite della versione gratuita raggiunto: $folders cartelle e $songs file audio non sono stati importati';
+  }
 
   @override
   String importBackupFailed(String error) {
@@ -830,4 +842,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get exportPremiumRequired => 'L\'esportazione dei dati è una funzione Premium. Passa a Premium per esportare tutti i file audio e le impostazioni.';
+
+  @override
+  String get exportSelectTitle => 'Cosa vuoi esportare?';
+
+  @override
+  String get exportEverything => 'Tutto';
+
+  @override
+  String get exportEverythingDescription => 'Tutte le cartelle, i file audio e le impostazioni';
+
+  @override
+  String get exportButton => 'Esporta';
 }

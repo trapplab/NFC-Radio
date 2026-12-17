@@ -787,19 +787,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportBackup => 'Export data';
 
   @override
-  String get exportBackupDescription => 'Save all audio files and settings as a ZIP file';
+  String get exportBackupDescription => 'Save audio files and settings as a ZIP file';
 
   @override
   String get importBackup => 'Import data';
 
   @override
-  String get importBackupDescription => 'Restore audio files and settings from a ZIP file';
+  String get importBackupDescription => 'Add audio files and folders from a ZIP file';
 
   @override
   String get creatingBackup => 'Creating backup...';
 
   @override
-  String get restoringBackup => 'Restoring backup...';
+  String get restoringBackup => 'Importing backup...';
 
   @override
   String exportBackupSuccess(String location) {
@@ -815,10 +815,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importBackupTitle => 'Import backup?';
 
   @override
-  String get importBackupWarning => 'All current folders, audio files, NFC tag connections and settings will be replaced by the content of the backup. This cannot be undone.';
+  String get importBackupWarning => 'The folders and audio files of the backup are added to your existing data. Nothing is deleted. NFC tags that are already connected stay with your existing folders and audio files and are not connected to the imported ones.';
 
   @override
-  String get importBackupSuccess => 'Backup imported successfully';
+  String importBackupSuccess(int folders, int songs) {
+    return 'Imported $folders folders and $songs audio files';
+  }
+
+  @override
+  String importBackupTagsUnlinked(int count) {
+    return '$count NFC tags were already in use and were not connected';
+  }
+
+  @override
+  String importBackupLimitReached(int folders, int songs) {
+    return 'Limit of the free version reached: $folders folders and $songs audio files were not imported';
+  }
 
   @override
   String importBackupFailed(String error) {
@@ -830,4 +842,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportPremiumRequired => 'Exporting your data is a Premium feature. Upgrade to Premium to export all audio files and settings.';
+
+  @override
+  String get exportSelectTitle => 'What do you want to export?';
+
+  @override
+  String get exportEverything => 'Everything';
+
+  @override
+  String get exportEverythingDescription => 'All folders, audio files and settings';
+
+  @override
+  String get exportButton => 'Export';
 }

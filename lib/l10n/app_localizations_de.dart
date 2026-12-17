@@ -787,19 +787,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get exportBackup => 'Daten exportieren';
 
   @override
-  String get exportBackupDescription => 'Alle Audiodateien und Einstellungen als ZIP-Datei speichern';
+  String get exportBackupDescription => 'Audiodateien und Einstellungen als ZIP-Datei speichern';
 
   @override
   String get importBackup => 'Daten importieren';
 
   @override
-  String get importBackupDescription => 'Audiodateien und Einstellungen aus einer ZIP-Datei wiederherstellen';
+  String get importBackupDescription => 'Audiodateien und Ordner aus einer ZIP-Datei hinzufügen';
 
   @override
   String get creatingBackup => 'Sicherung wird erstellt...';
 
   @override
-  String get restoringBackup => 'Sicherung wird wiederhergestellt...';
+  String get restoringBackup => 'Sicherung wird importiert...';
 
   @override
   String exportBackupSuccess(String location) {
@@ -815,10 +815,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get importBackupTitle => 'Sicherung importieren?';
 
   @override
-  String get importBackupWarning => 'Alle aktuellen Ordner, Audiodateien, NFC-Tag-Verknüpfungen und Einstellungen werden durch den Inhalt der Sicherung ersetzt. Dies kann nicht rückgängig gemacht werden.';
+  String get importBackupWarning => 'Die Ordner und Audiodateien der Sicherung werden zu deinen vorhandenen Daten hinzugefügt. Es wird nichts gelöscht. Bereits verbundene NFC-Tags bleiben bei deinen vorhandenen Ordnern und Audiodateien und werden nicht mit den importierten verbunden.';
 
   @override
-  String get importBackupSuccess => 'Sicherung erfolgreich importiert';
+  String importBackupSuccess(int folders, int songs) {
+    return '$folders Ordner und $songs Audiodateien importiert';
+  }
+
+  @override
+  String importBackupTagsUnlinked(int count) {
+    return '$count NFC-Tags waren bereits in Verwendung und wurden nicht verbunden';
+  }
+
+  @override
+  String importBackupLimitReached(int folders, int songs) {
+    return 'Limit der kostenlosen Version erreicht: $folders Ordner und $songs Audiodateien wurden nicht importiert';
+  }
 
   @override
   String importBackupFailed(String error) {
@@ -830,4 +842,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get exportPremiumRequired => 'Der Datenexport ist eine Premium-Funktion. Upgrade auf Premium, um alle Audiodateien und Einstellungen zu exportieren.';
+
+  @override
+  String get exportSelectTitle => 'Was möchtest du exportieren?';
+
+  @override
+  String get exportEverything => 'Alles';
+
+  @override
+  String get exportEverythingDescription => 'Alle Ordner, Audiodateien und Einstellungen';
+
+  @override
+  String get exportButton => 'Exportieren';
 }

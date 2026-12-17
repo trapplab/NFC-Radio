@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
 
 import '../nfc/nfc_music_mapping.dart';
 import '../storage/folder.dart';
@@ -22,8 +24,43 @@ class InvalidBackupException implements Exception {
   String toString() => message;
 }
 
-/// Creates and restores ZIP backups containing all audio files, folders,
-/// NFC mappings and settings of the app.
+/// Outcome of [BackupService.importBackup].
+class BackupImportResult {
+  final int folders;
+  final int songs;
+
+  /// Imported NFC tag connections that were removed because the tag is
+  /// already connected to existing data.
+  final int unlinkedTags;
+
+  /// Folders and songs of the backup left out because of [ImportLimits].
+  final int skippedFolders;
+  final int skippedSongs;
+
+  const BackupImportResult({
+    required this.folders,
+    required this.songs,
+    required this.unlinkedTags,
+    this.skippedFolders = 0,
+    this.skippedSongs = 0,
+  });
+}
+
+/// Upper bounds an import must not exceed, e.g. the limits of the free
+/// Google Play version.
+class ImportLimits {
+  /// Maximum number of folders (including subfolders) after the import.
+  final int maxFolders;
+  final int maxSongsPerFolder;
+
+  const ImportLimits({
+    required this.maxFolders,
+    required this.maxSongsPerFolder,
+  });
+}
+
+/// Creates ZIP backups containing audio files, folders, NFC mappings and
+/// settings of the app, and imports them into the existing data.
 class BackupService {
   static const String _channelName = 'com.trapplab.nfc_radio/audio_picker';
   static const String _formatId = 'nfc_radio_backup';
@@ -51,8 +88,30 @@ class BackupService {
   // ========== EXPORT ==========
 
   /// Creates the backup ZIP in the temporary directory and returns its path.
-  Future<String> createBackupFile({String? appVersion}) async {
+  ///
+  /// Without [folderIds] everything is exported. Otherwise only these folders
+  /// (with their subfolders), their songs and NFC mappings are exported, and
+  /// no settings.
+  Future<String> createBackupFile({
+    String? appVersion,
+    Set<String>? folderIds,
+  }) async {
     final storage = StorageService.instance;
+    var folders = storage.getAllFolders();
+    var songs = storage.getAllSongs();
+    var mappings = storage.getAllMappings();
+    final partial = folderIds != null;
+    if (partial) {
+      final included = {...folderIds};
+      for (final folder in folders) {
+        if (included.contains(folder.parentFolderId)) included.add(folder.id);
+      }
+      folders = folders.where((f) => included.contains(f.id)).toList();
+      final songIds = {for (final f in folders) ...f.songIds};
+      songs = songs.where((s) => songIds.contains(s.id)).toList();
+      mappings = mappings.where((m) => songIds.contains(m.songId)).toList();
+    }
+
     final tempDir = await getTemporaryDirectory();
     final zipPath = p.join(tempDir.path, defaultFileName);
     final zipFile = File(zipPath);
@@ -64,7 +123,7 @@ class BackupService {
     encoder.create(zipPath, level: ZipFileEncoder.store);
     try {
       final songsJson = <Map<String, dynamic>>[];
-      for (final song in storage.getAllSongs()) {
+      for (final song in songs) {
         final json = song.toJson();
         String? archivePath;
         if (song.filePath.isNotEmpty) {
@@ -89,10 +148,14 @@ class BackupService {
         'appVersion': appVersion,
         'createdAt': DateTime.now().toUtc().toIso8601String(),
         'songs': songsJson,
-        'folders': storage.getAllFolders().map((f) => f.toJson()).toList(),
-        'mappings': storage.getAllMappings().map((m) => m.toJson()).toList(),
-        'settings': _encodableMap(storage.getAllSettings()),
-        'tutorial': _encodableMap(await _readBox(_tutorialBoxName)),
+        'folders': folders.map((f) => f.toJson()).toList(),
+        'mappings': mappings.map((m) => m.toJson()).toList(),
+        'settings': partial
+            ? <String, dynamic>{}
+            : _encodableMap(storage.getAllSettings()),
+        'tutorial': partial
+            ? <String, dynamic>{}
+            : _encodableMap(await _readBox(_tutorialBoxName)),
       };
 
       encoder.addArchiveFile(
@@ -158,8 +221,19 @@ class BackupService {
     return _channel.invokeMethod<String>('pickBackup');
   }
 
-  /// Replaces all app data with the content of the backup at [zipPath].
-  Future<void> restoreBackup(String zipPath) async {
+  /// Adds the content of the backup at [zipPath] to the existing data.
+  ///
+  /// Existing folders, songs, NFC connections and settings are kept:
+  /// imported items get new IDs where they clash with existing ones, NFC tags
+  /// that are already connected to existing data are unlinked from the
+  /// imported items, and only settings that are not set yet are taken over.
+  ///
+  /// With [limits], only as many folders and songs per folder are imported
+  /// as fit; the rest is skipped (and its audio files are not extracted).
+  Future<BackupImportResult> importBackup(
+    String zipPath, {
+    ImportLimits? limits,
+  }) async {
     final input = InputFileStream(zipPath);
     final stagingDir = Directory(
       p.join(
@@ -201,13 +275,40 @@ class BackupService {
       }
 
       final List<Song> songs;
-      final List<Folder> folders;
-      final List<NFCMusicMapping> mappings;
+      List<Folder> folders;
+      var skippedFolders = 0;
+      var skippedSongs = 0;
       try {
+        folders = (data['folders'] as List? ?? const [])
+            .map(
+              (raw) => Folder.fromJson(Map<String, dynamic>.from(raw as Map)),
+            )
+            .toList();
+        final songJsons = [
+          for (final raw in (data['songs'] as List? ?? const []))
+            Map<String, dynamic>.from(raw as Map),
+        ];
+
+        Set<String>? allowedSongIds;
+        if (limits != null) {
+          final limited = _applyLimits(
+            folders,
+            {for (final json in songJsons) json['id'] as String},
+            StorageService.instance.getAllFolders().length,
+            limits,
+          );
+          skippedFolders = folders.length - limited.folders.length;
+          folders = limited.folders;
+          allowedSongIds = limited.songIds;
+        }
+
         songs = [];
-        for (final raw in (data['songs'] as List? ?? const [])) {
-          final json = Map<String, dynamic>.from(raw as Map);
+        for (final json in songJsons) {
           final song = Song.fromJson(json);
+          if (allowedSongIds != null && !allowedSongIds.contains(song.id)) {
+            skippedSongs++;
+            continue;
+          }
           song.filePath = '';
           final archivePath = json['archivePath'] as String?;
           if (archivePath != null) {
@@ -220,18 +321,6 @@ class BackupService {
           }
           songs.add(song);
         }
-        folders = (data['folders'] as List? ?? const [])
-            .map(
-              (raw) => Folder.fromJson(Map<String, dynamic>.from(raw as Map)),
-            )
-            .toList();
-        mappings = (data['mappings'] as List? ?? const [])
-            .map(
-              (raw) => NFCMusicMapping.fromJson(
-                Map<String, dynamic>.from(raw as Map),
-              ),
-            )
-            .toList();
       } on InvalidBackupException {
         rethrow;
       } on FileSystemException {
@@ -244,21 +333,33 @@ class BackupService {
       final tutorial = _sanitizeTutorial(data['tutorial']);
 
       snapshot = await _takeSnapshot();
-      final oldFilePaths = snapshot.songs.map((s) => s.filePath).toSet();
+      final merge = _prepareMerge(snapshot, songs, folders);
 
-      await _writeData(
-        songs: songs,
-        folders: folders,
-        mappings: mappings,
-        settings: settings,
-        tutorial: tutorial,
-      );
-
-      final newFilePaths = songs.map((s) => s.filePath).toSet();
-      await _deleteOwnedFiles(oldFilePaths.difference(newFilePaths));
+      final storage = StorageService.instance;
+      await storage.saveSongs(merge.songs);
+      await storage.saveFolders(merge.folders);
+      await storage.saveMappings(merge.mappings);
+      for (final entry in settings.entries) {
+        if (!snapshot.settings.containsKey(entry.key)) {
+          await storage.saveSetting(entry.key, entry.value);
+        }
+      }
+      final tutorialBox = await Hive.openBox<dynamic>(_tutorialBoxName);
+      for (final entry in tutorial.entries) {
+        if (!snapshot.tutorial.containsKey(entry.key)) {
+          await tutorialBox.put(entry.key, entry.value);
+        }
+      }
 
       debugPrint(
-        '✅ Backup restored: ${songs.length} songs, ${folders.length} folders, ${mappings.length} mappings',
+        '✅ Backup imported: ${merge.songs.length} songs, ${merge.folders.length} folders, ${merge.unlinkedTags} NFC tags unlinked, $skippedFolders folders and $skippedSongs songs skipped (limits)',
+      );
+      return BackupImportResult(
+        folders: merge.folders.length,
+        songs: merge.songs.length,
+        unlinkedTags: merge.unlinkedTags,
+        skippedFolders: skippedFolders,
+        skippedSongs: skippedSongs,
       );
     } catch (e) {
       var canDiscardStaging = true;
@@ -271,10 +372,10 @@ class BackupService {
             settings: snapshot.settings,
             tutorial: snapshot.tutorial,
           );
-          debugPrint('↩️ Restore failed, previous data was restored');
+          debugPrint('↩️ Import failed, previous data was restored');
         } catch (rollbackError) {
           canDiscardStaging = false;
-          debugPrint('❌ Rollback after failed restore failed: $rollbackError');
+          debugPrint('❌ Rollback after failed import failed: $rollbackError');
         }
       }
       if (canDiscardStaging && await stagingDir.exists()) {
@@ -293,6 +394,145 @@ class BackupService {
   }
 
   // ========== HELPERS ==========
+
+  /// Keeps as many backup folders as fit next to [existingFolderCount]
+  /// existing ones (top-level folders in order, each followed by its
+  /// subfolders, so a subfolder is never kept without its parent) and at most
+  /// [ImportLimits.maxSongsPerFolder] songs per folder. Returns the kept
+  /// folders and the IDs of the songs they contain.
+  ({List<Folder> folders, Set<String> songIds}) _applyLimits(
+    List<Folder> folders,
+    Set<String> backupSongIds,
+    int existingFolderCount,
+    ImportLimits limits,
+  ) {
+    final ids = {for (final f in folders) f.id};
+    int byPosition(Folder a, Folder b) => a.position.compareTo(b.position);
+    final ordered = <Folder>[];
+    final visited = <String>{};
+    void visit(Folder folder) {
+      if (!visited.add(folder.id)) return;
+      ordered.add(folder);
+      final children =
+          folders.where((f) => f.parentFolderId == folder.id).toList()
+            ..sort(byPosition);
+      children.forEach(visit);
+    }
+
+    final roots =
+        folders
+            .where(
+              (f) => f.parentFolderId == null || !ids.contains(f.parentFolderId),
+            )
+            .toList()
+          ..sort(byPosition);
+    roots.forEach(visit);
+
+    final remaining = max(0, limits.maxFolders - existingFolderCount);
+    final kept = [
+      for (final folder in ordered.take(remaining))
+        folder.copyWith(
+          songIds: folder.songIds
+              .where(backupSongIds.contains)
+              .take(limits.maxSongsPerFolder)
+              .toList(),
+        ),
+    ];
+    return (
+      folders: kept,
+      songIds: {for (final f in kept) ...f.songIds},
+    );
+  }
+
+  /// Makes imported data fit next to [existing]: gives clashing IDs new ones,
+  /// unlinks NFC tags already used by existing data, puts imported root
+  /// folders after the existing ones and derives the NFC mappings from the
+  /// imported songs.
+  ({
+    List<Song> songs,
+    List<Folder> folders,
+    List<NFCMusicMapping> mappings,
+    int unlinkedTags,
+  })
+  _prepareMerge(_DataSnapshot existing, List<Song> songs, List<Folder> folders) {
+    const uuid = Uuid();
+    final usedTags = <String>{
+      for (final f in existing.folders)
+        if (f.connectedNfcUuid != null) f.connectedNfcUuid!,
+      for (final s in existing.songs)
+        if (s.connectedNfcUuid != null) s.connectedNfcUuid!,
+      for (final m in existing.mappings) m.nfcUuid,
+    };
+    var unlinkedTags = 0;
+
+    final existingSongIds = {for (final s in existing.songs) s.id};
+    final songIdMap = <String, String>{};
+    for (final song in songs) {
+      if (existingSongIds.contains(song.id)) {
+        final newId = uuid.v4();
+        songIdMap[song.id] = newId;
+        song.id = newId;
+      }
+      final tag = song.connectedNfcUuid;
+      if (tag != null && usedTags.contains(tag)) {
+        song.connectedNfcUuid = null;
+        unlinkedTags++;
+      }
+    }
+    final importedSongIds = {for (final s in songs) s.id};
+
+    final existingFolderIds = {for (final f in existing.folders) f.id};
+    final backupFolderIds = {for (final f in folders) f.id};
+    final folderIdMap = {
+      for (final f in folders)
+        if (existingFolderIds.contains(f.id)) f.id: uuid.v4(),
+    };
+    bool isRoot(Folder f) =>
+        f.parentFolderId == null || !backupFolderIds.contains(f.parentFolderId);
+    final roots = folders.where(isRoot).toList()
+      ..sort((a, b) => a.position.compareTo(b.position));
+    final firstRootPosition = existing.folders
+        .where((f) => f.parentFolderId == null)
+        .length;
+    final rootPositions = {
+      for (var i = 0; i < roots.length; i++) roots[i].id: firstRootPosition + i,
+    };
+
+    final mergedFolders = [
+      for (final folder in folders)
+        () {
+          final tag = folder.connectedNfcUuid;
+          final unlink = tag != null && usedTags.contains(tag);
+          if (unlink) unlinkedTags++;
+          final parent = folder.parentFolderId;
+          return folder.copyWith(
+            id: folderIdMap[folder.id] ?? folder.id,
+            songIds: [
+              for (final id in folder.songIds)
+                if (importedSongIds.contains(songIdMap[id] ?? id))
+                  songIdMap[id] ?? id,
+            ],
+            position: rootPositions[folder.id] ?? folder.position,
+            parentFolderId: () =>
+                isRoot(folder) ? null : (folderIdMap[parent] ?? parent),
+            connectedNfcUuid: () => unlink ? null : tag,
+          );
+        }(),
+    ];
+
+    final mappings = [
+      for (final song in songs)
+        if (song.connectedNfcUuid != null)
+          NFCMusicMapping(nfcUuid: song.connectedNfcUuid!, songId: song.id),
+    ];
+
+    return (
+      songs: songs,
+      folders: mergedFolders,
+      mappings: mappings,
+      unlinkedTags: unlinkedTags,
+    );
+  }
 
   static const Map<String, Type> _settingTypes = {
     'filter_audio_only': bool,
@@ -421,27 +661,6 @@ class BackupService {
       await output.close();
     }
     return targetPath;
-  }
-
-  /// Deletes audio files that belong to the app's private storage.
-  Future<void> _deleteOwnedFiles(Set<String> paths) async {
-    final ownedRoots = <String>{
-      (await getApplicationDocumentsDirectory()).path,
-      (await getApplicationSupportDirectory()).path,
-    };
-    for (final path in paths) {
-      if (path.isEmpty) continue;
-      final isOwned = ownedRoots.any((root) => p.isWithin(root, path));
-      if (!isOwned) continue;
-      try {
-        final file = File(path);
-        if (await file.exists()) {
-          await file.delete();
-        }
-      } catch (e) {
-        debugPrint('⚠️ Restore: failed to delete old audio file $path: $e');
-      }
-    }
   }
 
   Future<Directory> _audioBaseDirectory() async {

@@ -787,19 +787,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportBackup => 'Exportar datos';
 
   @override
-  String get exportBackupDescription => 'Guardar todos los archivos de audio y ajustes en un archivo ZIP';
+  String get exportBackupDescription => 'Guardar archivos de audio y ajustes en un archivo ZIP';
 
   @override
   String get importBackup => 'Importar datos';
 
   @override
-  String get importBackupDescription => 'Restaurar archivos de audio y ajustes desde un archivo ZIP';
+  String get importBackupDescription => 'Añadir archivos de audio y carpetas desde un archivo ZIP';
 
   @override
   String get creatingBackup => 'Creando copia de seguridad...';
 
   @override
-  String get restoringBackup => 'Restaurando copia de seguridad...';
+  String get restoringBackup => 'Importando copia de seguridad...';
 
   @override
   String exportBackupSuccess(String location) {
@@ -815,10 +815,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get importBackupTitle => '¿Importar copia de seguridad?';
 
   @override
-  String get importBackupWarning => 'Todas las carpetas, archivos de audio, conexiones de etiquetas NFC y ajustes actuales se reemplazarán por el contenido de la copia de seguridad. Esta acción no se puede deshacer.';
+  String get importBackupWarning => 'Las carpetas y archivos de audio de la copia de seguridad se añaden a tus datos existentes. No se elimina nada. Las etiquetas NFC ya conectadas se quedan con tus carpetas y archivos de audio existentes y no se conectan a los importados.';
 
   @override
-  String get importBackupSuccess => 'Copia de seguridad importada correctamente';
+  String importBackupSuccess(int folders, int songs) {
+    return 'Se importaron $folders carpetas y $songs archivos de audio';
+  }
+
+  @override
+  String importBackupTagsUnlinked(int count) {
+    return '$count etiquetas NFC ya estaban en uso y no se conectaron';
+  }
+
+  @override
+  String importBackupLimitReached(int folders, int songs) {
+    return 'Límite de la versión gratuita alcanzado: no se importaron $folders carpetas ni $songs archivos de audio';
+  }
 
   @override
   String importBackupFailed(String error) {
@@ -830,4 +842,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get exportPremiumRequired => 'Exportar tus datos es una función Premium. Actualiza a Premium para exportar todos los archivos de audio y ajustes.';
+
+  @override
+  String get exportSelectTitle => '¿Qué quieres exportar?';
+
+  @override
+  String get exportEverything => 'Todo';
+
+  @override
+  String get exportEverythingDescription => 'Todas las carpetas, archivos de audio y ajustes';
+
+  @override
+  String get exportButton => 'Exportar';
 }

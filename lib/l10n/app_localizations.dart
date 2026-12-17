@@ -1454,7 +1454,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportBackupDescription.
   ///
   /// In en, this message translates to:
-  /// **'Save all audio files and settings as a ZIP file'**
+  /// **'Save audio files and settings as a ZIP file'**
   String get exportBackupDescription;
 
   /// No description provided for @importBackup.
@@ -1466,7 +1466,7 @@ abstract class AppLocalizations {
   /// No description provided for @importBackupDescription.
   ///
   /// In en, this message translates to:
-  /// **'Restore audio files and settings from a ZIP file'**
+  /// **'Add audio files and folders from a ZIP file'**
   String get importBackupDescription;
 
   /// No description provided for @creatingBackup.
@@ -1478,7 +1478,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoringBackup.
   ///
   /// In en, this message translates to:
-  /// **'Restoring backup...'**
+  /// **'Importing backup...'**
   String get restoringBackup;
 
   /// No description provided for @exportBackupSuccess.
@@ -1502,14 +1502,26 @@ abstract class AppLocalizations {
   /// No description provided for @importBackupWarning.
   ///
   /// In en, this message translates to:
-  /// **'All current folders, audio files, NFC tag connections and settings will be replaced by the content of the backup. This cannot be undone.'**
+  /// **'The folders and audio files of the backup are added to your existing data. Nothing is deleted. NFC tags that are already connected stay with your existing folders and audio files and are not connected to the imported ones.'**
   String get importBackupWarning;
 
   /// No description provided for @importBackupSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Backup imported successfully'**
-  String get importBackupSuccess;
+  /// **'Imported {folders} folders and {songs} audio files'**
+  String importBackupSuccess(int folders, int songs);
+
+  /// No description provided for @importBackupTagsUnlinked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} NFC tags were already in use and were not connected'**
+  String importBackupTagsUnlinked(int count);
+
+  /// No description provided for @importBackupLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit of the free version reached: {folders} folders and {songs} audio files were not imported'**
+  String importBackupLimitReached(int folders, int songs);
 
   /// No description provided for @importBackupFailed.
   ///
@@ -1528,6 +1540,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exporting your data is a Premium feature. Upgrade to Premium to export all audio files and settings.'**
   String get exportPremiumRequired;
+
+  /// No description provided for @exportSelectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to export?'**
+  String get exportSelectTitle;
+
+  /// No description provided for @exportEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get exportEverything;
+
+  /// No description provided for @exportEverythingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'All folders, audio files and settings'**
+  String get exportEverythingDescription;
+
+  /// No description provided for @exportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get exportButton;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
