@@ -1,0 +1,4 @@
+## Ajouté
+- Partage à proximité : envoyer des dossiers ou des fichiers audio avec tags NFC et réglages de dossier à un appareil proche via Wi-Fi ou Wi-Fi Direct
+- Les fichiers audio reçus peuvent être ajoutés à un dossier existant
+- Appareils de confiance : après le premier partage, plus besoin de comparer le code

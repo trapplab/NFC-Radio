@@ -1,1 +1,5 @@
 NFC Radio es un reproductor de audio simple para niños y adultos que te permite controlar tu música usando etiquetas NFC. Simplemente coloca una etiqueta NFC en tu teléfono para reproducir o pausar tu archivo de audio o música.
+
+Con «Compartir cerca» puedes enviar carpetas o archivos de audio sueltos, con sus etiquetas NFC y ajustes de carpeta, a otro teléfono con NFC Radio. Funciona en la misma red Wi-Fi o, sin una red común, por Wi-Fi Direct. El receptor debe aceptar cada envío y todas las transferencias están cifradas. No se usa ningún servidor.
+
+Wi-Fi Direct requiere el permiso «Dispositivos cercanos» (Android 13+) o el permiso de ubicación (Android 10 a 12). Solo se usan para encontrar dispositivos cercanos; NFC Radio no usa tu ubicación.

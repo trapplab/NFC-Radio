@@ -1,0 +1,4 @@
+## Hinzugefügt
+- Teilen in der Nähe: Ordner oder einzelne Audiodateien inkl. NFC-Tags und Ordnereinstellungen per WLAN oder Wi-Fi Direct an ein Gerät in der Nähe senden
+- Empfangene Audiodateien können zu einem bestehenden Ordner hinzugefügt werden
+- Vertraute Geräte: nach dem ersten Teilen ist kein Code-Vergleich mehr nötig

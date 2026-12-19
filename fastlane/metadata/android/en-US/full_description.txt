@@ -1,1 +1,5 @@
 NFC Radio is a simple audio player for children and adults that allows you to control your music using NFC tags. Simply place an NFC tag on your phone to play or pause your audio file or music.
+
+With nearby share you can send folders or single audio files, including their NFC tags and folder settings, to another phone with NFC Radio. It works in the same Wi-Fi or, without a common network, via Wi-Fi Direct. The receiver has to accept every share, and all transfers are encrypted. No server is involved.
+
+Wi-Fi Direct needs the "Nearby devices" permission (Android 13+) or the location permission (Android 10 to 12). They are only used to find nearby devices; NFC Radio does not use your location.

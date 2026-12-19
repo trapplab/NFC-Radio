@@ -1,0 +1,4 @@
+## Aggiunto
+- Condivisione nelle vicinanze: invia cartelle o singoli file audio con tag NFC e impostazioni della cartella a un dispositivo vicino tramite Wi-Fi o Wi-Fi Direct
+- I file audio ricevuti possono essere aggiunti a una cartella esistente
+- Dispositivi attendibili: dopo la prima condivisione non serve più confrontare il codice

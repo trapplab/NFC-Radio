@@ -1,0 +1,4 @@
+## Añadido
+- Compartir cerca: envía carpetas o archivos de audio sueltos con etiquetas NFC y ajustes de carpeta a un dispositivo cercano por Wi-Fi o Wi-Fi Direct
+- Los archivos de audio recibidos se pueden añadir a una carpeta existente
+- Dispositivos de confianza: tras el primer envío no hace falta comparar el código

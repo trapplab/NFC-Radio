@@ -13,6 +13,12 @@
 
 # Changelog
 
+## [1.5.0]
+### Added
+- Nearby share: send folders or single audio files incl. NFC tags and folder settings to a device nearby via Wi-Fi or Wi-Fi Direct
+- Received audio files can be added to an existing folder
+- Trusted devices: after the first share no code check is needed
+
 ## [1.4.0]
 ### Changed
 - Tag action is now set per folder: play/pause, next track or play while tag is present

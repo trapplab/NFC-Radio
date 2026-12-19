@@ -1,1 +1,5 @@
 NFC Radio est un lecteur audio simple pour enfants et adultes qui vous permet de contrôler votre musique avec des étiquettes NFC. Placez simplement une étiquette NFC sur votre téléphone pour lire ou mettre en pause votre fichier audio ou votre musique.
+
+Avec le « Partage à proximité », vous pouvez envoyer des dossiers ou des fichiers audio, avec leurs étiquettes NFC et les réglages des dossiers, à un autre téléphone équipé de NFC Radio. Cela fonctionne sur le même Wi-Fi ou, sans réseau commun, via Wi-Fi Direct. Le destinataire doit accepter chaque partage et tous les transferts sont chiffrés. Aucun serveur n'est utilisé.
+
+Wi-Fi Direct nécessite l'autorisation « Appareils à proximité » (Android 13+) ou l'autorisation de localisation (Android 10 à 12). Elles servent uniquement à trouver les appareils à proximité ; NFC Radio n'utilise pas votre position.

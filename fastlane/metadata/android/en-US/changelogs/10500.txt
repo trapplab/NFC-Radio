@@ -1,0 +1,4 @@
+## Added
+- Nearby share: send folders or single audio files incl. NFC tags and folder settings to a device nearby via Wi-Fi or Wi-Fi Direct
+- Received audio files can be added to an existing folder
+- Trusted devices: after the first share no code check is needed
