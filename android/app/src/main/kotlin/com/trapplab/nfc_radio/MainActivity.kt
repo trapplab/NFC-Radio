@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Log
+import com.trapplab.nfc_radio.nearby.NearbyPlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -21,12 +22,22 @@ class MainActivity : FlutterActivity() {
     }
 
     private var methodChannel: MethodChannel? = null
+    private var nearbyPlugin: NearbyPlugin? = null
     private var pendingPickResult: MethodChannel.Result? = null
     private var pendingBackupResult: MethodChannel.Result? = null
     private var pendingBackupSourcePath: String? = null
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        nearbyPlugin?.dispose()
+        nearbyPlugin = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        nearbyPlugin?.dispose()
+        nearbyPlugin = NearbyPlugin(this, flutterEngine.dartExecutor.binaryMessenger)
 
         methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL_NAME)
         methodChannel?.setMethodCallHandler { call, result ->

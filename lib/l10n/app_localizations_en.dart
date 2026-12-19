@@ -854,4 +854,267 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportButton => 'Export';
+
+  @override
+  String get nearbyShareSection => 'Nearby share';
+
+  @override
+  String get nearbySend => 'Send';
+
+  @override
+  String get nearbySendDescription => 'Send folders and audio files to a device nearby';
+
+  @override
+  String get nearbyReceive => 'Receive';
+
+  @override
+  String get nearbyReceiveDescription => 'Make this device visible for nearby senders';
+
+  @override
+  String get nearbySendToDevice => 'Send to nearby device';
+
+  @override
+  String get nearbySendTitle => 'Send';
+
+  @override
+  String get nearbySelectContent => 'What do you want to send?';
+
+  @override
+  String get nearbySelectHint => 'Folders are sent with their subfolders, NFC tags and settings.';
+
+  @override
+  String nearbySelectionSummary(int folders, int songs) {
+    return '$folders folders, $songs single audio files';
+  }
+
+  @override
+  String nearbyFolderContent(int count) {
+    return '$count audio files';
+  }
+
+  @override
+  String get nearbyNext => 'Next';
+
+  @override
+  String get nearbyChooseDevice => 'Choose a device';
+
+  @override
+  String get nearbySearching => 'Searching for nearby devices…';
+
+  @override
+  String get nearbySearchHint => 'On the other device, open NFC Radio and choose Settings → Nearby share → Receive.';
+
+  @override
+  String get nearbyViaWifi => 'Wi-Fi';
+
+  @override
+  String get nearbyViaWifiDirect => 'Wi-Fi Direct';
+
+  @override
+  String get nearbyWifiOff => 'Wi-Fi is off. Turn it on to find nearby devices.';
+
+  @override
+  String get nearbyTurnOnWifi => 'Turn on';
+
+  @override
+  String get nearbyWifiDirectUnsupported => 'Wi-Fi Direct needs Android 10 or newer. Both devices must be in the same Wi-Fi.';
+
+  @override
+  String get nearbyWifiDirectNoPermission => 'Without the permission, only devices in the same Wi-Fi can be found.';
+
+  @override
+  String get nearbyGrantPermission => 'Allow';
+
+  @override
+  String get nearbyWifiDirectFailed => 'Wi-Fi Direct could not be started. Devices in the same Wi-Fi can still be found.';
+
+  @override
+  String get nearbyLocationOff => 'Turn on location to use Wi-Fi Direct. Android needs it to find devices; NFC Radio does not use your location.';
+
+  @override
+  String get nearbyTurnOnLocation => 'Turn on';
+
+  @override
+  String get nearbyPermissionTitle => 'Share without a Wi-Fi network';
+
+  @override
+  String get nearbyPermissionText => 'To share without a common Wi-Fi network, NFC Radio uses Wi-Fi Direct. Android requires the \"Nearby devices\" permission for this (\"Location\" on Android 10 to 12). NFC Radio does not use your location.';
+
+  @override
+  String get nearbyNotNow => 'Not now';
+
+  @override
+  String get nearbyContinue => 'Continue';
+
+  @override
+  String get nearbyPreparing => 'Preparing…';
+
+  @override
+  String nearbyConnecting(String device) {
+    return 'Connecting to $device…';
+  }
+
+  @override
+  String nearbyConnectingWifiDirect(String device) {
+    return 'Connecting to $device via Wi-Fi Direct…';
+  }
+
+  @override
+  String nearbyWaitingForAccept(String device) {
+    return 'Waiting for $device to accept…';
+  }
+
+  @override
+  String get nearbyVerificationCode => 'Verification code';
+
+  @override
+  String get nearbyCompareCode => 'Check that the other device shows the same code.';
+
+  @override
+  String nearbySending(String device) {
+    return 'Sending to $device…';
+  }
+
+  @override
+  String nearbyProgress(String done, String total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get nearbySent => 'Sent';
+
+  @override
+  String get nearbySendFailed => 'Sending failed';
+
+  @override
+  String get nearbyReceiveFailed => 'Receiving failed';
+
+  @override
+  String nearbyResultMerged(int count, String folder) {
+    return '$count audio files added to \"$folder\"';
+  }
+
+  @override
+  String nearbyResultDuplicates(int count) {
+    return '$count audio files were already in the folder';
+  }
+
+  @override
+  String get nearbyErrorDeclined => 'The other device declined.';
+
+  @override
+  String get nearbyErrorBusy => 'The other device is busy with another transfer.';
+
+  @override
+  String get nearbyErrorTimeout => 'No answer from the other device.';
+
+  @override
+  String get nearbyErrorVersion => 'The other device uses an incompatible version of NFC Radio. Please update both apps.';
+
+  @override
+  String get nearbyErrorTooLarge => 'The share is too large.';
+
+  @override
+  String get nearbyErrorNoSpace => 'Not enough free storage on the receiving device.';
+
+  @override
+  String get nearbyErrorConnect => 'Could not connect to the other device.';
+
+  @override
+  String get nearbyErrorTransfer => 'The transfer was interrupted.';
+
+  @override
+  String get nearbyErrorImport => 'The received data could not be imported.';
+
+  @override
+  String get nearbyErrorCancelled => 'The transfer was cancelled.';
+
+  @override
+  String get nearbyReceiveTitle => 'Receive';
+
+  @override
+  String nearbyVisibleAs(String name) {
+    return 'Visible as $name';
+  }
+
+  @override
+  String get nearbyRename => 'Change device name';
+
+  @override
+  String get nearbyDeviceName => 'Device name';
+
+  @override
+  String get nearbyWaitingForSender => 'Waiting for a sender…';
+
+  @override
+  String get nearbyReceiveHint => 'On the other device, open NFC Radio, choose Settings → Nearby share → Send and select this device.';
+
+  @override
+  String get nearbyLanVisible => 'Visible in the Wi-Fi network';
+
+  @override
+  String get nearbyLanNotVisible => 'Not visible in the Wi-Fi network';
+
+  @override
+  String get nearbyWifiDirectActive => 'Visible via Wi-Fi Direct';
+
+  @override
+  String get nearbyVisibilityEnded => 'This device is no longer visible.';
+
+  @override
+  String get nearbyBeVisibleAgain => 'Be visible again';
+
+  @override
+  String nearbyReceiving(String device) {
+    return 'Receiving from $device…';
+  }
+
+  @override
+  String get nearbyImporting => 'Importing…';
+
+  @override
+  String get nearbyReceived => 'Received';
+
+  @override
+  String nearbyOfferTitle(String device) {
+    return '$device wants to send you';
+  }
+
+  @override
+  String nearbyOfferStats(int songs, int tags, String size) {
+    return '$songs audio files, $tags NFC tags, $size';
+  }
+
+  @override
+  String nearbyOfferMore(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String get nearbyOfferTagNote => 'NFC tags already used on this device keep their current connection.';
+
+  @override
+  String get nearbyImportAsNewFolder => 'Import as new folder';
+
+  @override
+  String get nearbyAddToFolder => 'Add to existing folder';
+
+  @override
+  String nearbyOfferLimitPreview(int folders, int songs) {
+    return 'Free version: $folders folders and $songs audio files will not be imported.';
+  }
+
+  @override
+  String get nearbyAccept => 'Accept';
+
+  @override
+  String get nearbyDecline => 'Decline';
+
+  @override
+  String get nearbySharedSongsFolder => 'Shared audio files';
+
+  @override
+  String nearbyOfferMergeLimitPreview(int songs) {
+    return 'Free version: up to $songs audio files will not be added.';
+  }
 }

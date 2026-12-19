@@ -1564,6 +1564,468 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export'**
   String get exportButton;
+
+  /// No description provided for @nearbyShareSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby share'**
+  String get nearbyShareSection;
+
+  /// No description provided for @nearbySend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get nearbySend;
+
+  /// No description provided for @nearbySendDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Send folders and audio files to a device nearby'**
+  String get nearbySendDescription;
+
+  /// No description provided for @nearbyReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive'**
+  String get nearbyReceive;
+
+  /// No description provided for @nearbyReceiveDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this device visible for nearby senders'**
+  String get nearbyReceiveDescription;
+
+  /// No description provided for @nearbySendToDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to nearby device'**
+  String get nearbySendToDevice;
+
+  /// No description provided for @nearbySendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get nearbySendTitle;
+
+  /// No description provided for @nearbySelectContent.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to send?'**
+  String get nearbySelectContent;
+
+  /// No description provided for @nearbySelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Folders are sent with their subfolders, NFC tags and settings.'**
+  String get nearbySelectHint;
+
+  /// No description provided for @nearbySelectionSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{folders} folders, {songs} single audio files'**
+  String nearbySelectionSummary(int folders, int songs);
+
+  /// No description provided for @nearbyFolderContent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} audio files'**
+  String nearbyFolderContent(int count);
+
+  /// No description provided for @nearbyNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get nearbyNext;
+
+  /// No description provided for @nearbyChooseDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a device'**
+  String get nearbyChooseDevice;
+
+  /// No description provided for @nearbySearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching for nearby devices…'**
+  String get nearbySearching;
+
+  /// No description provided for @nearbySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the other device, open NFC Radio and choose Settings → Nearby share → Receive.'**
+  String get nearbySearchHint;
+
+  /// No description provided for @nearbyViaWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi'**
+  String get nearbyViaWifi;
+
+  /// No description provided for @nearbyViaWifiDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi Direct'**
+  String get nearbyViaWifiDirect;
+
+  /// No description provided for @nearbyWifiOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi is off. Turn it on to find nearby devices.'**
+  String get nearbyWifiOff;
+
+  /// No description provided for @nearbyTurnOnWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get nearbyTurnOnWifi;
+
+  /// No description provided for @nearbyWifiDirectUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi Direct needs Android 10 or newer. Both devices must be in the same Wi-Fi.'**
+  String get nearbyWifiDirectUnsupported;
+
+  /// No description provided for @nearbyWifiDirectNoPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Without the permission, only devices in the same Wi-Fi can be found.'**
+  String get nearbyWifiDirectNoPermission;
+
+  /// No description provided for @nearbyGrantPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get nearbyGrantPermission;
+
+  /// No description provided for @nearbyWifiDirectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi Direct could not be started. Devices in the same Wi-Fi can still be found.'**
+  String get nearbyWifiDirectFailed;
+
+  /// No description provided for @nearbyLocationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location to use Wi-Fi Direct. Android needs it to find devices; NFC Radio does not use your location.'**
+  String get nearbyLocationOff;
+
+  /// No description provided for @nearbyTurnOnLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get nearbyTurnOnLocation;
+
+  /// No description provided for @nearbyPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share without a Wi-Fi network'**
+  String get nearbyPermissionTitle;
+
+  /// No description provided for @nearbyPermissionText.
+  ///
+  /// In en, this message translates to:
+  /// **'To share without a common Wi-Fi network, NFC Radio uses Wi-Fi Direct. Android requires the \"Nearby devices\" permission for this (\"Location\" on Android 10 to 12). NFC Radio does not use your location.'**
+  String get nearbyPermissionText;
+
+  /// No description provided for @nearbyNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get nearbyNotNow;
+
+  /// No description provided for @nearbyContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get nearbyContinue;
+
+  /// No description provided for @nearbyPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing…'**
+  String get nearbyPreparing;
+
+  /// No description provided for @nearbyConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to {device}…'**
+  String nearbyConnecting(String device);
+
+  /// No description provided for @nearbyConnectingWifiDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to {device} via Wi-Fi Direct…'**
+  String nearbyConnectingWifiDirect(String device);
+
+  /// No description provided for @nearbyWaitingForAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {device} to accept…'**
+  String nearbyWaitingForAccept(String device);
+
+  /// No description provided for @nearbyVerificationCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get nearbyVerificationCode;
+
+  /// No description provided for @nearbyCompareCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Check that the other device shows the same code.'**
+  String get nearbyCompareCode;
+
+  /// No description provided for @nearbySending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending to {device}…'**
+  String nearbySending(String device);
+
+  /// No description provided for @nearbyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String nearbyProgress(String done, String total);
+
+  /// No description provided for @nearbySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get nearbySent;
+
+  /// No description provided for @nearbySendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending failed'**
+  String get nearbySendFailed;
+
+  /// No description provided for @nearbyReceiveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving failed'**
+  String get nearbyReceiveFailed;
+
+  /// No description provided for @nearbyResultMerged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} audio files added to \"{folder}\"'**
+  String nearbyResultMerged(int count, String folder);
+
+  /// No description provided for @nearbyResultDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} audio files were already in the folder'**
+  String nearbyResultDuplicates(int count);
+
+  /// No description provided for @nearbyErrorDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device declined.'**
+  String get nearbyErrorDeclined;
+
+  /// No description provided for @nearbyErrorBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device is busy with another transfer.'**
+  String get nearbyErrorBusy;
+
+  /// No description provided for @nearbyErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer from the other device.'**
+  String get nearbyErrorTimeout;
+
+  /// No description provided for @nearbyErrorVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device uses an incompatible version of NFC Radio. Please update both apps.'**
+  String get nearbyErrorVersion;
+
+  /// No description provided for @nearbyErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The share is too large.'**
+  String get nearbyErrorTooLarge;
+
+  /// No description provided for @nearbyErrorNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough free storage on the receiving device.'**
+  String get nearbyErrorNoSpace;
+
+  /// No description provided for @nearbyErrorConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the other device.'**
+  String get nearbyErrorConnect;
+
+  /// No description provided for @nearbyErrorTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'The transfer was interrupted.'**
+  String get nearbyErrorTransfer;
+
+  /// No description provided for @nearbyErrorImport.
+  ///
+  /// In en, this message translates to:
+  /// **'The received data could not be imported.'**
+  String get nearbyErrorImport;
+
+  /// No description provided for @nearbyErrorCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The transfer was cancelled.'**
+  String get nearbyErrorCancelled;
+
+  /// No description provided for @nearbyReceiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive'**
+  String get nearbyReceiveTitle;
+
+  /// No description provided for @nearbyVisibleAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible as {name}'**
+  String nearbyVisibleAs(String name);
+
+  /// No description provided for @nearbyRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Change device name'**
+  String get nearbyRename;
+
+  /// No description provided for @nearbyDeviceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Device name'**
+  String get nearbyDeviceName;
+
+  /// No description provided for @nearbyWaitingForSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for a sender…'**
+  String get nearbyWaitingForSender;
+
+  /// No description provided for @nearbyReceiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On the other device, open NFC Radio, choose Settings → Nearby share → Send and select this device.'**
+  String get nearbyReceiveHint;
+
+  /// No description provided for @nearbyLanVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible in the Wi-Fi network'**
+  String get nearbyLanVisible;
+
+  /// No description provided for @nearbyLanNotVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'Not visible in the Wi-Fi network'**
+  String get nearbyLanNotVisible;
+
+  /// No description provided for @nearbyWifiDirectActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible via Wi-Fi Direct'**
+  String get nearbyWifiDirectActive;
+
+  /// No description provided for @nearbyVisibilityEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is no longer visible.'**
+  String get nearbyVisibilityEnded;
+
+  /// No description provided for @nearbyBeVisibleAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Be visible again'**
+  String get nearbyBeVisibleAgain;
+
+  /// No description provided for @nearbyReceiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiving from {device}…'**
+  String nearbyReceiving(String device);
+
+  /// No description provided for @nearbyImporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing…'**
+  String get nearbyImporting;
+
+  /// No description provided for @nearbyReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get nearbyReceived;
+
+  /// No description provided for @nearbyOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} wants to send you'**
+  String nearbyOfferTitle(String device);
+
+  /// No description provided for @nearbyOfferStats.
+  ///
+  /// In en, this message translates to:
+  /// **'{songs} audio files, {tags} NFC tags, {size}'**
+  String nearbyOfferStats(int songs, int tags, String size);
+
+  /// No description provided for @nearbyOfferMore.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String nearbyOfferMore(int count);
+
+  /// No description provided for @nearbyOfferTagNote.
+  ///
+  /// In en, this message translates to:
+  /// **'NFC tags already used on this device keep their current connection.'**
+  String get nearbyOfferTagNote;
+
+  /// No description provided for @nearbyImportAsNewFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Import as new folder'**
+  String get nearbyImportAsNewFolder;
+
+  /// No description provided for @nearbyAddToFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to existing folder'**
+  String get nearbyAddToFolder;
+
+  /// No description provided for @nearbyOfferLimitPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Free version: {folders} folders and {songs} audio files will not be imported.'**
+  String nearbyOfferLimitPreview(int folders, int songs);
+
+  /// No description provided for @nearbyAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get nearbyAccept;
+
+  /// No description provided for @nearbyDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get nearbyDecline;
+
+  /// No description provided for @nearbySharedSongsFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared audio files'**
+  String get nearbySharedSongsFolder;
+
+  /// No description provided for @nearbyOfferMergeLimitPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Free version: up to {songs} audio files will not be added.'**
+  String nearbyOfferMergeLimitPreview(int songs);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

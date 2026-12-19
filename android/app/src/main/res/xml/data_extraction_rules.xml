@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer. The nearby share identity (private key, device ID)
+     must stay on this device, see lib/share/share_identity.dart. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="app_flutter/nearby_share.hive" />
+        <exclude domain="root" path="app_flutter/nearby_share.lock" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="app_flutter/nearby_share.hive" />
+        <exclude domain="root" path="app_flutter/nearby_share.lock" />
+    </device-transfer>
+</data-extraction-rules>

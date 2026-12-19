@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The nearby share identity (private key, device ID)
+     must stay on this device, see lib/share/share_identity.dart. -->
+<full-backup-content>
+    <exclude domain="root" path="app_flutter/nearby_share.hive" />
+    <exclude domain="root" path="app_flutter/nearby_share.lock" />
+</full-backup-content>

@@ -25,6 +25,10 @@ import 'iap/iap_service.dart';
 import 'services/audio_intent_service.dart';
 import 'services/github_audio_service.dart';
 import 'services/backup_service.dart';
+import 'services/data_reload.dart';
+import 'share/nearby_share_service.dart';
+import 'share/ui/share_receive_page.dart';
+import 'share/ui/share_send_page.dart';
 import 'models/github_audio_folder.dart';
 import 'config/settings_provider.dart';
 import 'config/theme_provider.dart';
@@ -75,6 +79,7 @@ class NFCJukeboxApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => SettingsProvider()),
         ChangeNotifierProvider(create: (_) => SleepTimerService()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => NearbyShareService()),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {
@@ -1103,6 +1108,25 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                   ],
                 ),
                 const ColorChooser(),
+                SettingsSectionHeader(
+                  AppLocalizations.of(context)!.nearbyShareSection,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.send_outlined),
+                  title: Text(AppLocalizations.of(context)!.nearbySend),
+                  subtitle: Text(
+                    AppLocalizations.of(context)!.nearbySendDescription,
+                  ),
+                  onTap: () => _openShareSend(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.wifi_tethering),
+                  title: Text(AppLocalizations.of(context)!.nearbyReceive),
+                  subtitle: Text(
+                    AppLocalizations.of(context)!.nearbyReceiveDescription,
+                  ),
+                  onTap: () => _openShareReceive(context),
+                ),
                 SettingsSectionHeader(
                   AppLocalizations.of(context)!.backupSection,
                 ),
@@ -3437,6 +3461,14 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                     },
                   ),
                 ListTile(
+                  leading: const Icon(Icons.send_outlined),
+                  title: Text(AppLocalizations.of(context)!.nearbySendToDevice),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _openShareSend(this.context, folderIds: {folder.id});
+                  },
+                ),
+                ListTile(
                   leading: const Icon(Icons.delete, color: Colors.red),
                   title: Text(
                     AppLocalizations.of(context)!.delete,
@@ -4471,6 +4503,23 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
     );
   }
 
+  void _openShareSend(BuildContext context, {Set<String> folderIds = const {}}) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ShareSendPage(initialFolderIds: folderIds, appVersion: _appVersion),
+      ),
+    );
+  }
+
+  void _openShareReceive(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ShareReceivePage(appVersion: _appVersion),
+      ),
+    );
+  }
+
   Future<void> _exportBackup(BuildContext context) async {
     if (AppConfig.isGooglePlayRelease && !IAPService.instance.isPremium) {
       _showExportPremiumDialog(context);
@@ -4627,18 +4676,8 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
   Future<void> _importBackup(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    final songProvider = Provider.of<SongProvider>(context, listen: false);
     final folderProvider = Provider.of<FolderProvider>(context, listen: false);
-    final mappingProvider = Provider.of<NFCMusicMappingProvider>(
-      context,
-      listen: false,
-    );
-    final settingsProvider = Provider.of<SettingsProvider>(
-      context,
-      listen: false,
-    );
-    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
-    final nfcService = Provider.of<NFCService>(context, listen: false);
+    final reloadData = dataReloader(context);
 
     void showError(String message) {
       messenger.showSnackBar(
@@ -4668,15 +4707,7 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
             : null,
       );
 
-      await Future.wait([
-        songProvider.reload(),
-        folderProvider.reload(),
-        mappingProvider.reload(),
-        settingsProvider.reload(),
-        themeProvider.reload(),
-      ]);
-      mappingProvider.syncWithSongs(songProvider.songs);
-      nfcService.stopTagPresenceMonitoring();
+      await reloadData();
 
       if (context.mounted) Navigator.pop(context);
       messenger.showSnackBar(

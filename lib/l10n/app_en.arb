@@ -322,5 +322,212 @@
   "exportSelectTitle": "What do you want to export?",
   "exportEverything": "Everything",
   "exportEverythingDescription": "All folders, audio files and settings",
-  "exportButton": "Export"
+  "exportButton": "Export",
+  "nearbyShareSection": "Nearby share",
+  "nearbySend": "Send",
+  "nearbySendDescription": "Send folders and audio files to a device nearby",
+  "nearbyReceive": "Receive",
+  "nearbyReceiveDescription": "Make this device visible for nearby senders",
+  "nearbySendToDevice": "Send to nearby device",
+  "nearbySendTitle": "Send",
+  "nearbySelectContent": "What do you want to send?",
+  "nearbySelectHint": "Folders are sent with their subfolders, NFC tags and settings.",
+  "nearbySelectionSummary": "{folders} folders, {songs} single audio files",
+  "@nearbySelectionSummary": {
+    "placeholders": {
+      "folders": {
+        "type": "int"
+      },
+      "songs": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyFolderContent": "{count} audio files",
+  "@nearbyFolderContent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyNext": "Next",
+  "nearbyChooseDevice": "Choose a device",
+  "nearbySearching": "Searching for nearby devices…",
+  "nearbySearchHint": "On the other device, open NFC Radio and choose Settings → Nearby share → Receive.",
+  "nearbyViaWifi": "Wi-Fi",
+  "nearbyViaWifiDirect": "Wi-Fi Direct",
+  "nearbyWifiOff": "Wi-Fi is off. Turn it on to find nearby devices.",
+  "nearbyTurnOnWifi": "Turn on",
+  "nearbyWifiDirectUnsupported": "Wi-Fi Direct needs Android 10 or newer. Both devices must be in the same Wi-Fi.",
+  "nearbyWifiDirectNoPermission": "Without the permission, only devices in the same Wi-Fi can be found.",
+  "nearbyGrantPermission": "Allow",
+  "nearbyWifiDirectFailed": "Wi-Fi Direct could not be started. Devices in the same Wi-Fi can still be found.",
+  "nearbyLocationOff": "Turn on location to use Wi-Fi Direct. Android needs it to find devices; NFC Radio does not use your location.",
+  "nearbyTurnOnLocation": "Turn on",
+  "nearbyPermissionTitle": "Share without a Wi-Fi network",
+  "nearbyPermissionText": "To share without a common Wi-Fi network, NFC Radio uses Wi-Fi Direct. Android requires the \"Nearby devices\" permission for this (\"Location\" on Android 10 to 12). NFC Radio does not use your location.",
+  "nearbyNotNow": "Not now",
+  "nearbyContinue": "Continue",
+  "nearbyPreparing": "Preparing…",
+  "nearbyConnecting": "Connecting to {device}…",
+  "@nearbyConnecting": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyConnectingWifiDirect": "Connecting to {device} via Wi-Fi Direct…",
+  "@nearbyConnectingWifiDirect": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyWaitingForAccept": "Waiting for {device} to accept…",
+  "@nearbyWaitingForAccept": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyVerificationCode": "Verification code",
+  "nearbyCompareCode": "Check that the other device shows the same code.",
+  "nearbySending": "Sending to {device}…",
+  "@nearbySending": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyProgress": "{done} of {total}",
+  "@nearbyProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbySent": "Sent",
+  "nearbySendFailed": "Sending failed",
+  "nearbyReceiveFailed": "Receiving failed",
+  "nearbyResultMerged": "{count} audio files added to \"{folder}\"",
+  "@nearbyResultMerged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyResultDuplicates": "{count} audio files were already in the folder",
+  "@nearbyResultDuplicates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyErrorDeclined": "The other device declined.",
+  "nearbyErrorBusy": "The other device is busy with another transfer.",
+  "nearbyErrorTimeout": "No answer from the other device.",
+  "nearbyErrorVersion": "The other device uses an incompatible version of NFC Radio. Please update both apps.",
+  "nearbyErrorTooLarge": "The share is too large.",
+  "nearbyErrorNoSpace": "Not enough free storage on the receiving device.",
+  "nearbyErrorConnect": "Could not connect to the other device.",
+  "nearbyErrorTransfer": "The transfer was interrupted.",
+  "nearbyErrorImport": "The received data could not be imported.",
+  "nearbyErrorCancelled": "The transfer was cancelled.",
+  "nearbyReceiveTitle": "Receive",
+  "nearbyVisibleAs": "Visible as {name}",
+  "@nearbyVisibleAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyRename": "Change device name",
+  "nearbyDeviceName": "Device name",
+  "nearbyWaitingForSender": "Waiting for a sender…",
+  "nearbyReceiveHint": "On the other device, open NFC Radio, choose Settings → Nearby share → Send and select this device.",
+  "nearbyLanVisible": "Visible in the Wi-Fi network",
+  "nearbyLanNotVisible": "Not visible in the Wi-Fi network",
+  "nearbyWifiDirectActive": "Visible via Wi-Fi Direct",
+  "nearbyVisibilityEnded": "This device is no longer visible.",
+  "nearbyBeVisibleAgain": "Be visible again",
+  "nearbyReceiving": "Receiving from {device}…",
+  "@nearbyReceiving": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyImporting": "Importing…",
+  "nearbyReceived": "Received",
+  "nearbyOfferTitle": "{device} wants to send you",
+  "@nearbyOfferTitle": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyOfferStats": "{songs} audio files, {tags} NFC tags, {size}",
+  "@nearbyOfferStats": {
+    "placeholders": {
+      "songs": {
+        "type": "int"
+      },
+      "tags": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyOfferMore": "and {count} more",
+  "@nearbyOfferMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyOfferTagNote": "NFC tags already used on this device keep their current connection.",
+  "nearbyImportAsNewFolder": "Import as new folder",
+  "nearbyAddToFolder": "Add to existing folder",
+  "nearbyOfferLimitPreview": "Free version: {folders} folders and {songs} audio files will not be imported.",
+  "@nearbyOfferLimitPreview": {
+    "placeholders": {
+      "folders": {
+        "type": "int"
+      },
+      "songs": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyAccept": "Accept",
+  "nearbyDecline": "Decline",
+  "nearbySharedSongsFolder": "Shared audio files",
+  "nearbyOfferMergeLimitPreview": "Free version: up to {songs} audio files will not be added.",
+  "@nearbyOfferMergeLimitPreview": {
+    "placeholders": {
+      "songs": {
+        "type": "int"
+      }
+    }
+  }
 }

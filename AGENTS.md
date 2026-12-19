@@ -7,18 +7,31 @@
 * within one folder, only one NFC UID can be mapped to one audio file
 * NFC UIDs can be mapped to multiple audio files across different folders
 
+## Nearby share (see `plans/nearby_share_plan.md`, code in `lib/share/` and `android/.../nearby/`)
+* folders and single songs can be sent to nearby devices; the receiver must accept the offer
+* transports: same Wi-Fi (LAN) and Wi-Fi Direct – no Google Play Services (F-Droid compliant)
+* the receiver is only visible while its Receive screen is open
+* all transfers run over TLS with a per-install certificate (Hive box `nearby_share`, never part of backups); both devices show a verification code
+* flat shares (single songs or one folder without sub-folders) can be merged into an existing folder; the target folder keeps its own settings and tag
+* shared: audio files, sub-folders, connected NFC tags and all folder/song settings; never app-wide settings or tutorial flags; playback state is reset
+* NFC tag conflicts: the receiver keeps its own tag connection, the sender's connection is discarded
+* not a premium feature; on Google Play the free folder/song limits apply to what a free user receives
+
 ## Flavours
-The app can be built with three flavors:
+The app can be built with three flavors. Switch with `scripts/prepare_flavor.sh <github|fdroid|play>` (copies the matching pubspec and `lib/iap/` implementation and generates `lib/config/flavor_config.dart`).
+
+All flavors additionally use Wi-Fi state/multicast and Wi-Fi Direct (NEARBY_WIFI_DEVICES on Android 13+, location on Android 10-12 only) for nearby share.
 
 * **Github**:
   * Contains all features, checks for updates on the Github release page.
-  * Access: INTERNET, NFC
+  * Access: INTERNET, NFC, Wi-Fi/Wi-Fi Direct
 * **F-Droid**:
   * Contains all features, gets updates from the F-Droid store.
-  * Access: NFC
+  * Access: INTERNET (local network/downloads only, no tracking), NFC, Wi-Fi/Wi-Fi Direct
+  * Must not depend on Google Play Services or proprietary libraries (e.g. no `in_app_purchase`).
 * **Google Play**:
   * Limited features, extended features can be unlocked with a purchase. Gets updates from the Google Play Store.
-  * Access: INTERNET, NFC
+  * Access: INTERNET, NFC, Wi-Fi/Wi-Fi Direct
 
 ## bump version
 To bump the version, do the following:
