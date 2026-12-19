@@ -1117,4 +1117,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String nearbyOfferMergeLimitPreview(int songs) {
     return 'Free version: up to $songs audio files will not be added.';
   }
+
+  @override
+  String get nearbyTrustedDevice => 'Trusted device';
+
+  @override
+  String get nearbyTrustedNoCode => 'You have shared with this device before. No need to compare a code.';
+
+  @override
+  String get nearbyIdentityChanged => 'This device has a different identity than at your last share, for example after reinstalling NFC Radio. Compare the code carefully.';
+
+  @override
+  String get nearbyTrustedDevicesTitle => 'Trusted devices';
+
+  @override
+  String get nearbyTrustedDevicesEmpty => 'No trusted devices yet. Devices are remembered after a successful share.';
+
+  @override
+  String get nearbyTrustedDevicesHint => 'Shares with these devices need no code check. You still have to accept each share.';
+
+  @override
+  String get nearbyForget => 'Forget';
 }

@@ -17,6 +17,7 @@ import 'protocol/frames.dart';
 import 'protocol/share_session.dart';
 import 'share_identity.dart';
 import 'share_summary.dart';
+import 'trusted_devices.dart';
 
 enum ReceiveStatus {
   off,
@@ -74,11 +75,31 @@ class NearbyShareService extends ChangeNotifier {
   final NearbyPlatform platform;
   final BackupService backup;
 
-  NearbyShareService({NearbyPlatform? platform, BackupService? backup})
-    : platform = platform ?? NearbyPlatform.instance,
-      backup = backup ?? BackupService.instance;
+  /// Hive box with identity, device name and trusted devices.
+  final String boxName;
+
+  /// At most one new connection per this interval is handled.
+  final Duration minConnectionInterval;
+
+  /// Visibility ends after this many connections that closed before an
+  /// offer reached the user. Each such connection lets a device in the
+  /// middle test one guess of the verification code.
+  final int maxAbortedHandshakes;
+
+  NearbyShareService({
+    NearbyPlatform? platform,
+    BackupService? backup,
+    this.boxName = nearbyShareBoxName,
+    int discoveryPort = lanDiscoveryPort,
+    this.minConnectionInterval = const Duration(seconds: 1),
+    this.maxAbortedHandshakes = 10,
+  }) : platform = platform ?? NearbyPlatform.instance,
+       backup = backup ?? BackupService.instance,
+       _responder = LanResponder(port: discoveryPort),
+       _lanDiscovery = LanDiscovery(port: discoveryPort);
 
   ShareIdentity? _identity;
+  TrustedDevices? _trusted;
   String _alias = '';
   NearbyCapabilities _capabilities = const NearbyCapabilities();
   Future<void>? _ready;
@@ -86,6 +107,23 @@ class NearbyShareService extends ChangeNotifier {
   String get alias => _alias;
   NearbyCapabilities get capabilities => _capabilities;
   ShareIdentity? get identity => _identity;
+
+  /// Devices shared with before, most recent first. Empty until
+  /// [ensureReady] completed.
+  List<TrustedDevice> get trustedDevices => _trusted?.all ?? const [];
+
+  /// Whether [device] was remembered after an earlier share.
+  bool isTrusted(NearbyDevice device) {
+    final trusted = _trusted;
+    if (trusted == null) return false;
+    final fingerprint = device.lan?.fingerprint ?? device.wifiDirect?.fingerprint;
+    return fingerprint != null && trusted.isTrusted(fingerprint);
+  }
+
+  Future<void> forgetTrusted(String fingerprint) async {
+    await _trusted?.forget(fingerprint);
+    notifyListeners();
+  }
 
   /// Loads identity, device name and capabilities.
   Future<void> ensureReady() => _ready ??= _load().catchError((Object e) {
@@ -95,8 +133,9 @@ class NearbyShareService extends ChangeNotifier {
 
   Future<void> _load() async {
     _capabilities = await platform.capabilities();
-    _identity = await ShareIdentity.load();
-    final box = await Hive.openBox<dynamic>(nearbyShareBoxName);
+    _identity = await ShareIdentity.load(boxName: boxName);
+    _trusted = await TrustedDevices.open(boxName);
+    final box = await Hive.openBox<dynamic>(boxName);
     final stored = box.get(_aliasKey);
     _alias = stored is String && stored.trim().isNotEmpty
         ? stored
@@ -112,12 +151,14 @@ class NearbyShareService extends ChangeNotifier {
   Future<void> setAlias(String value) async {
     final alias = PeerInfo.sanitizeAlias(value);
     _alias = alias;
-    final box = await Hive.openBox<dynamic>(nearbyShareBoxName);
+    final box = await Hive.openBox<dynamic>(boxName);
     await box.put(_aliasKey, alias);
     notifyListeners();
-    if (_receiveWanted && _wifiDirectReceive == WifiDirectState.active) {
-      await _startWifiDirectReceiver();
-    }
+    await _serialize(() => _receiveQueue, (next) => _receiveQueue = next, () async {
+      if (_receiveWanted && _wifiDirectReceive == WifiDirectState.active) {
+        await _startWifiDirectReceiver();
+      }
+    });
   }
 
   PeerInfo _me(String? appVersion) => PeerInfo(
@@ -151,7 +192,7 @@ class NearbyShareService extends ChangeNotifier {
   ShareOutcome? _receiveOutcome;
   ShareError? _receiveError;
   SecureServerSocket? _server;
-  final LanResponder _responder = LanResponder();
+  final LanResponder _responder;
   ShareReceiverSession? _receiveSession;
   ShareImporter? _importer;
   String? _appVersion;
@@ -161,6 +202,10 @@ class NearbyShareService extends ChangeNotifier {
 
   /// Whether incoming connections are accepted.
   bool get isServing => _server != null && _receiveWanted;
+
+  /// Port of the TLS server while receiving.
+  @visibleForTesting
+  int? get serverPort => _server?.port;
   WifiDirectState get wifiDirectReceive => _wifiDirectReceive;
   bool get lanVisible => _lanVisible;
   bool get visibilityExpired => _visibilityExpired;
@@ -370,14 +415,6 @@ class NearbyShareService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// At most one new connection per this interval is handled.
-  static const Duration _minConnectionInterval = Duration(seconds: 1);
-
-  /// Visibility ends after this many connections that closed before an
-  /// offer reached the user. Each such connection lets a device in the
-  /// middle test one guess of the verification code.
-  static const int _maxAbortedHandshakes = 10;
-
   DateTime? _lastConnection;
   int _abortedHandshakes = 0;
 
@@ -385,7 +422,7 @@ class NearbyShareService extends ChangeNotifier {
     final now = DateTime.now();
     final tooSoon =
         _lastConnection != null &&
-        now.difference(_lastConnection!) < _minConnectionInterval;
+        now.difference(_lastConnection!) < minConnectionInterval;
     if (tooSoon ||
         !_receiveWanted ||
         _receiveSession != null ||
@@ -418,11 +455,11 @@ class NearbyShareService extends ChangeNotifier {
         'nfc_radio_received_${DateTime.now().millisecondsSinceEpoch}.zip',
       ),
     );
-    var offered = false;
+    IncomingOffer? offered;
     try {
       final outcome = await session.run(
         decide: (offer) {
-          offered = true;
+          offered = offer;
           _abortedHandshakes = 0;
           return _decide(offer, tempDir.path);
         },
@@ -439,6 +476,12 @@ class NearbyShareService extends ChangeNotifier {
       if (identical(_receiveSession, session)) {
         _pendingOffer = null;
         if (outcome != null) {
+          final sender = offered!;
+          await _trusted?.remember(
+            id: sender.sender.id,
+            alias: sender.sender.alias,
+            fingerprint: sender.senderFingerprint,
+          );
           _receiveOutcome = outcome;
           _setReceive(ReceiveStatus.done);
         } else {
@@ -447,7 +490,7 @@ class NearbyShareService extends ChangeNotifier {
       }
     } on ShareException catch (e) {
       debugPrint('⚠️ Share: receiving failed: $e');
-      if (!offered && ++_abortedHandshakes >= _maxAbortedHandshakes) {
+      if (offered == null && ++_abortedHandshakes >= maxAbortedHandshakes) {
         debugPrint('⚠️ Share: too many aborted handshakes, hiding device');
         _abortedHandshakes = 0;
         if (identical(_receiveSession, session)) _receiveSession = null;
@@ -480,7 +523,16 @@ class NearbyShareService extends ChangeNotifier {
     }
     final completer = Completer<OfferDecision>();
     _decision = completer;
-    _pendingOffer = offer;
+    final trusted = _trusted;
+    _pendingOffer = trusted == null
+        ? offer
+        : offer.withTrust(
+            trusted: trusted.isTrusted(offer.senderFingerprint),
+            identityChanged: trusted.identityChanged(
+              offer.sender.id,
+              offer.senderFingerprint,
+            ),
+          );
     _receiveTotal = offer.summary.totalBytes;
     _setReceive(ReceiveStatus.offerPending);
     return completer.future;
@@ -488,7 +540,7 @@ class NearbyShareService extends ChangeNotifier {
 
   // ========== SENDING ==========
 
-  final _lanDiscovery = LanDiscovery();
+  final LanDiscovery _lanDiscovery;
   DeviceRegistry? _registry;
   StreamSubscription<LanAnnouncement>? _lanSubscription;
   StreamSubscription<WifiDirectPeer>? _wifiDirectSubscription;
@@ -507,6 +559,8 @@ class NearbyShareService extends ChangeNotifier {
   ShareError? _sendError;
   ShareSenderSession? _sendSession;
   bool _sendCancelled = false;
+  bool _sendTrusted = false;
+  bool _sendIdentityChanged = false;
 
   List<NearbyDevice> get devices => _registry?.devices ?? const [];
   bool get discovering => _discoveryWanted;
@@ -514,6 +568,14 @@ class NearbyShareService extends ChangeNotifier {
   SendStatus get sendStatus => _sendStatus;
   NearbyDevice? get sendTarget => _sendTarget;
   String? get sendCode => _sendCode;
+
+  /// The receiver was remembered after an earlier share; [sendCode] does not
+  /// need to be compared.
+  bool get sendTrusted => _sendTrusted;
+
+  /// A device with the receiver's ID was remembered with another
+  /// certificate.
+  bool get sendIdentityChanged => _sendIdentityChanged;
   LinkType? get sendLink => _sendLink;
   int get sent => _sent;
   int get sendTotal => _sendTotal;
@@ -636,6 +698,8 @@ class NearbyShareService extends ChangeNotifier {
     _sendOutcome = null;
     _sendError = null;
     _sendCancelled = false;
+    _sendTrusted = false;
+    _sendIdentityChanged = false;
     _setSend(SendStatus.preparing);
 
     SharePackage? package;
@@ -697,9 +761,12 @@ class NearbyShareService extends ChangeNotifier {
       }
       _throwIfCancelled();
 
+      final pinned = fingerprint;
+      PeerInfo? receiver;
       final session = ShareSenderSession(
         socket: socket,
         me: _me(appVersion),
+        identity: _identity!,
         receiverFingerprint: fingerprint,
         zipPath: package.path,
         summary: package.summary,
@@ -707,8 +774,12 @@ class NearbyShareService extends ChangeNotifier {
       );
       _sendSession = session;
       final outcome = await session.run(
-        onAwaitingAnswer: (receiver, code) {
+        onAwaitingAnswer: (peer, code) {
+          receiver = peer;
           _sendCode = code;
+          _sendTrusted = _trusted?.isTrusted(pinned) ?? false;
+          _sendIdentityChanged =
+              _trusted?.identityChanged(peer.id, pinned) ?? false;
           _setSend(SendStatus.awaitingAnswer);
         },
         onAccepted: () => _setSend(SendStatus.sending),
@@ -718,6 +789,14 @@ class NearbyShareService extends ChangeNotifier {
           notifyListeners();
         },
       );
+      final peer = receiver;
+      if (peer != null) {
+        await _trusted?.remember(
+          id: peer.id,
+          alias: peer.alias,
+          fingerprint: pinned,
+        );
+      }
       _sendOutcome = outcome;
       _setSend(SendStatus.done);
     } catch (e) {

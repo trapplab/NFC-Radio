@@ -330,5 +330,12 @@
   "nearbyAccept": "Accepter",
   "nearbyDecline": "Refuser",
   "nearbySharedSongsFolder": "Fichiers audio partagés",
-  "nearbyOfferMergeLimitPreview": "Version gratuite : jusqu'à {songs} fichiers audio ne seront pas ajoutés."
+  "nearbyOfferMergeLimitPreview": "Version gratuite : jusqu'à {songs} fichiers audio ne seront pas ajoutés.",
+  "nearbyTrustedDevice": "Appareil de confiance",
+  "nearbyTrustedNoCode": "Tu as déjà partagé avec cet appareil. Pas besoin de comparer un code.",
+  "nearbyIdentityChanged": "Cet appareil a une autre identité que lors du dernier partage, par exemple après une réinstallation de NFC Radio. Compare le code attentivement.",
+  "nearbyTrustedDevicesTitle": "Appareils de confiance",
+  "nearbyTrustedDevicesEmpty": "Aucun appareil de confiance pour l'instant. Les appareils sont mémorisés après un partage réussi.",
+  "nearbyTrustedDevicesHint": "Avec ces appareils, aucune comparaison de code n'est nécessaire. Chaque partage doit quand même être accepté.",
+  "nearbyForget": "Oublier"
 }

@@ -161,7 +161,10 @@ class _ShareReceivePageState extends State<ShareReceivePage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.nearbyReceiveTitle)),
+      appBar: AppBar(
+        title: Text(l10n.nearbyReceiveTitle),
+        actions: [TrustedDevicesButton(service: _service)],
+      ),
       body: Consumer<NearbyShareService>(
         builder: (context, service, _) {
           final theme = Theme.of(context);

@@ -15,10 +15,12 @@ import 'package:path/path.dart' as p;
 
 void main() {
   late ShareIdentity receiverIdentity;
+  late ShareIdentity senderIdentity;
   late Directory dir;
 
   setUpAll(() {
     receiverIdentity = ShareIdentity.generate();
+    senderIdentity = ShareIdentity.generate();
   });
 
   setUp(() async {
@@ -58,6 +60,7 @@ void main() {
       Object? senderError,
       String? senderCode,
       String? receiverCode,
+      String? senderFingerprint,
       List<int> importedBytes,
       OfferDecision? importDecision,
     })
@@ -66,6 +69,7 @@ void main() {
     required int size,
     required Future<OfferDecision> Function(IncomingOffer offer) decide,
     String? pinnedFingerprint,
+    String? signedFingerprint,
     int maxBytes = 1 << 30,
   }) async {
     final share = await zip(size);
@@ -76,6 +80,7 @@ void main() {
     );
     String? receiverCode;
     String? senderCode;
+    String? senderFingerprint;
     var importedBytes = <int>[];
     OfferDecision? importDecision;
     final receiverDone = Completer<(ShareOutcome?, Object?)>();
@@ -90,6 +95,7 @@ void main() {
         final outcome = await session.run(
           decide: (offer) {
             receiverCode = offer.verificationCode;
+            senderFingerprint = offer.senderFingerprint;
             expect(offer.sender.alias, 'Sender');
             expect(offer.summary.rootFolders.single.name, 'Kids');
             return decide(offer);
@@ -120,7 +126,10 @@ void main() {
       final session = ShareSenderSession(
         socket: socket,
         me: sender,
-        receiverFingerprint: certificateFingerprint(socket.peerCertificate!.der),
+        identity: senderIdentity,
+        receiverFingerprint:
+            signedFingerprint ??
+            certificateFingerprint(socket.peerCertificate!.der),
         zipPath: share.path,
         summary: share.summary,
         zipSha256: share.hash,
@@ -145,6 +154,7 @@ void main() {
       senderError: senderError,
       senderCode: senderCode,
       receiverCode: receiverCode,
+      senderFingerprint: senderFingerprint,
       importedBytes: importedBytes,
       importDecision: importDecision,
     );
@@ -171,7 +181,57 @@ void main() {
     expect(result.received?.folders, 1);
     expect(result.senderCode, matches(RegExp(r'^\d{6}$')));
     expect(result.senderCode, result.receiverCode);
+    expect(result.senderFingerprint, senderIdentity.fingerprint);
     expect(File(p.join(dir.path, 'received.zip')).existsSync(), isFalse);
+  });
+
+  test('rejects a signature made for another receiver certificate', () async {
+    // What a device in the middle would forward: the sender signed the
+    // certificate it connected to, not the real receiver's.
+    var asked = false;
+    final result = await runShare(
+      size: 1000,
+      signedFingerprint: 'e' * 64,
+      decide: (_) async {
+        asked = true;
+        return const OfferDecision.accept();
+      },
+    );
+    expect(asked, isFalse);
+    expect(
+      (result.receiverError as ShareException).error,
+      ShareError.protocol,
+    );
+    expect((result.senderError as ShareException).error, ShareError.protocol);
+  });
+
+  test('signatures verify only for the signing certificate and message', () {
+    final message = handshakeMessage('ab' * 32, randomNonce(), randomNonce());
+    final signature = senderIdentity.sign(message);
+    expect(
+      verifyShareSignature(senderIdentity.certificateDer, message, signature),
+      senderIdentity.fingerprint,
+    );
+    expect(
+      () => verifyShareSignature(
+        receiverIdentity.certificateDer,
+        message,
+        signature,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => verifyShareSignature(
+        senderIdentity.certificateDer,
+        [...message, 0],
+        signature,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => verifyShareSignature([0x30, 0x03, 0x02, 0x01], message, signature),
+      throwsFormatException,
+    );
   });
 
   test('reports a declined offer to the sender', () async {

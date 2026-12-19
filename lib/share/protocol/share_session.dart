@@ -106,11 +106,34 @@ class IncomingOffer {
   final ShareSummary summary;
   final String verificationCode;
 
+  /// Fingerprint of the sender's certificate, proven by its signature.
+  final String senderFingerprint;
+
+  /// The sender was remembered after an earlier share, so the code does
+  /// not need to be compared.
+  final bool trusted;
+
+  /// A device with the sender's ID was remembered with another certificate.
+  final bool identityChanged;
+
   const IncomingOffer({
     required this.sender,
     required this.summary,
     required this.verificationCode,
+    required this.senderFingerprint,
+    this.trusted = false,
+    this.identityChanged = false,
   });
+
+  IncomingOffer withTrust({required bool trusted, required bool identityChanged}) =>
+      IncomingOffer(
+        sender: sender,
+        summary: summary,
+        verificationCode: verificationCode,
+        senderFingerprint: senderFingerprint,
+        trusted: trusted,
+        identityChanged: identityChanged,
+      );
 }
 
 /// The receiver's answer to an [IncomingOffer].
@@ -219,9 +242,13 @@ class ShareSenderSession extends _Session {
   final ShareSummary summary;
   final String zipSha256;
 
+  /// Signs the handshake so the receiver can recognize this device.
+  final ShareIdentity identity;
+
   ShareSenderSession({
     required Socket socket,
     required PeerInfo me,
+    required this.identity,
     required this.receiverFingerprint,
     required this.zipPath,
     required this.summary,
@@ -247,6 +274,12 @@ class ShareSenderSession extends _Session {
 
       send(FrameType.offer, {
         'nonce': base64.encode(nonce),
+        'cert': base64.encode(identity.certificateDer),
+        'sig': base64.encode(
+          identity.sign(
+            handshakeMessage(receiverFingerprint, nonce, receiverNonce),
+          ),
+        ),
         'summary': summary.toJson(),
         'sha256': zipSha256,
       });
@@ -367,6 +400,21 @@ class ShareReceiverSession extends _Session {
       if (commit is! String || nonceCommitment(senderNonce) != commit) {
         throw const ShareException(ShareError.protocol, 'commitment mismatch');
       }
+      final String senderFingerprint;
+      try {
+        final cert = offer['cert'];
+        final sig = offer['sig'];
+        if (cert is! String || sig is! String) {
+          throw const FormatException('signature missing');
+        }
+        senderFingerprint = verifyShareSignature(
+          base64.decode(cert),
+          handshakeMessage(ownFingerprint, senderNonce, nonce),
+          base64.decode(sig),
+        );
+      } on FormatException catch (e) {
+        throw ShareException(ShareError.protocol, 'signature: ${e.message}');
+      }
       final expectedHash = offer['sha256'];
       final rawSummary = offer['summary'];
       if (expectedHash is! String || rawSummary is! Map) {
@@ -393,6 +441,7 @@ class ShareReceiverSession extends _Session {
               senderNonce,
               nonce,
             ),
+            senderFingerprint: senderFingerprint,
           ),
         ),
         reader.closed.then<OfferDecision>(

@@ -281,7 +281,11 @@ class _ShareSendPageState extends State<ShareSendPage> {
             const Divider(height: 1),
             for (final device in devices)
               ListTile(
-                leading: const Icon(Icons.smartphone),
+                leading: Icon(
+                  service.isTrusted(device)
+                      ? Icons.verified_user
+                      : Icons.smartphone,
+                ),
                 title: Text(device.alias),
                 subtitle: Text(
                   [
@@ -335,7 +339,10 @@ class _ShareSendPageState extends State<ShareSendPage> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(l10n.nearbySendTitle)),
+        appBar: AppBar(
+          title: Text(l10n.nearbySendTitle),
+          actions: [TrustedDevicesButton(service: _service)],
+        ),
         body: _choosingDevice
             ? _buildDevices(context)
             : _buildSelection(context),
@@ -381,7 +388,11 @@ class _SendProgressDialog extends StatelessWidget {
             content = [
               Text(l10n.nearbyWaitingForAccept(device)),
               const SizedBox(height: 16),
-              if (service.sendCode != null)
+              TrustNotice(
+                trusted: service.sendTrusted,
+                identityChanged: service.sendIdentityChanged,
+              ),
+              if (service.sendCode != null && !service.sendTrusted)
                 VerificationCodeBox(code: service.sendCode!),
             ];
           case SendStatus.sending:

@@ -1117,4 +1117,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String nearbyOfferMergeLimitPreview(int songs) {
     return 'Version gratuite : jusqu\'à $songs fichiers audio ne seront pas ajoutés.';
   }
+
+  @override
+  String get nearbyTrustedDevice => 'Appareil de confiance';
+
+  @override
+  String get nearbyTrustedNoCode => 'Tu as déjà partagé avec cet appareil. Pas besoin de comparer un code.';
+
+  @override
+  String get nearbyIdentityChanged => 'Cet appareil a une autre identité que lors du dernier partage, par exemple après une réinstallation de NFC Radio. Compare le code attentivement.';
+
+  @override
+  String get nearbyTrustedDevicesTitle => 'Appareils de confiance';
+
+  @override
+  String get nearbyTrustedDevicesEmpty => 'Aucun appareil de confiance pour l\'instant. Les appareils sont mémorisés après un partage réussi.';
+
+  @override
+  String get nearbyTrustedDevicesHint => 'Avec ces appareils, aucune comparaison de code n\'est nécessaire. Chaque partage doit quand même être accepté.';
+
+  @override
+  String get nearbyForget => 'Oublier';
 }

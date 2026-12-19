@@ -99,6 +99,131 @@ Future<bool> requestWifiDirectPermission(
   return status.isGranted;
 }
 
+/// App bar button that opens [showTrustedDevicesDialog].
+class TrustedDevicesButton extends StatelessWidget {
+  final NearbyShareService service;
+
+  const TrustedDevicesButton({super.key, required this.service});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: const Icon(Icons.verified_user_outlined),
+    tooltip: AppLocalizations.of(context)!.nearbyTrustedDevicesTitle,
+    onPressed: () => showTrustedDevicesDialog(context, service),
+  );
+}
+
+/// Lists the remembered devices and lets the user forget them.
+Future<void> showTrustedDevicesDialog(
+  BuildContext context,
+  NearbyShareService service,
+) async {
+  await service.ensureReady();
+  if (!context.mounted) return;
+  final l10n = AppLocalizations.of(context)!;
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => ListenableBuilder(
+      listenable: service,
+      builder: (dialogContext, _) {
+        final devices = service.trustedDevices;
+        return AlertDialog(
+          title: Text(l10n.nearbyTrustedDevicesTitle),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: devices.isEmpty
+                ? Text(l10n.nearbyTrustedDevicesEmpty)
+                : ListView(
+                    shrinkWrap: true,
+                    children: [
+                      Text(
+                        l10n.nearbyTrustedDevicesHint,
+                        style: Theme.of(dialogContext).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      for (final device in devices)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.smartphone),
+                          title: Text(device.alias),
+                          subtitle: Text(
+                            MaterialLocalizations.of(
+                              dialogContext,
+                            ).formatShortDate(device.lastShared),
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline),
+                            tooltip: l10n.nearbyForget,
+                            onPressed: () =>
+                                service.forgetTrusted(device.fingerprint),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.close),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// Shown instead of the verification code for a remembered device, or with
+/// a warning above it if the device's identity changed.
+class TrustNotice extends StatelessWidget {
+  final bool trusted;
+  final bool identityChanged;
+
+  const TrustNotice({
+    super.key,
+    required this.trusted,
+    required this.identityChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    if (trusted) {
+      return Row(
+        children: [
+          Icon(Icons.verified_user, color: theme.colorScheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${l10n.nearbyTrustedDevice}. ${l10n.nearbyTrustedNoCode}',
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+        ],
+      );
+    }
+    if (!identityChanged) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber, color: theme.colorScheme.error),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l10n.nearbyIdentityChanged,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Hints about Wi-Fi, location and Wi-Fi Direct with buttons to fix them.
 class NearbyConnectivityHints extends StatelessWidget {
   final NearbyShareService service;

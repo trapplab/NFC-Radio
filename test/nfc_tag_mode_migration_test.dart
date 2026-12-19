@@ -5,6 +5,7 @@ import 'package:archive/archive_io.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:nfc_radio/config/config.dart';
 import 'package:nfc_radio/services/backup_service.dart';
 import 'package:nfc_radio/storage/folder.dart';
 import 'package:nfc_radio/storage/storage_service.dart';
@@ -18,6 +19,8 @@ void main() {
   const legacyKey = FolderProvider.legacyPauseOnTagRemovalKey;
 
   setUpAll(() async {
+    // The migration does not depend on the flavor; avoid the Play IAP plugin.
+    AppConfig.flavorOverride = 'fdroid';
     rootDir = await Directory.systemTemp.createTemp('tag_mode_test_');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -32,6 +35,7 @@ void main() {
   });
 
   tearDownAll(() async {
+    AppConfig.flavorOverride = null;
     await Hive.close();
     await rootDir.delete(recursive: true);
   });

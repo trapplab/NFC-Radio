@@ -11,7 +11,8 @@
 * folders and single songs can be sent to nearby devices; the receiver must accept the offer
 * transports: same Wi-Fi (LAN) and Wi-Fi Direct – no Google Play Services (F-Droid compliant)
 * the receiver is only visible while its Receive screen is open
-* all transfers run over TLS with a per-install certificate (Hive box `nearby_share`, never part of backups); both devices show a verification code
+* all transfers run over TLS with a per-install certificate (Hive box `nearby_share`, never part of backups); the sender also signs the handshake with its certificate key
+* both devices show a verification code; after a successful share both remember each other (trusted devices, keyed by certificate fingerprint) and later shares skip the code check, but must still be accepted
 * flat shares (single songs or one folder without sub-folders) can be merged into an existing folder; the target folder keeps its own settings and tag
 * shared: audio files, sub-folders, connected NFC tags and all folder/song settings; never app-wide settings or tutorial flags; playback state is reset
 * NFC tag conflicts: the receiver keeps its own tag connection, the sender's connection is discarded
@@ -32,6 +33,9 @@ All flavors additionally use Wi-Fi state/multicast and Wi-Fi Direct (NEARBY_WIFI
 * **Google Play**:
   * Limited features, extended features can be unlocked with a purchase. Gets updates from the Google Play Store.
   * Access: INTERNET, NFC, Wi-Fi/Wi-Fi Direct
+
+## Tests
+Run `flutter test` (use `flutter/bin/flutter` from the submodule). Tests must pass for every flavor; tests of flavor-specific code set `AppConfig.flavorOverride` instead of relying on the prepared flavor.
 
 ## bump version
 To bump the version, do the following:

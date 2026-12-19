@@ -1,9 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nfc_radio/config/config.dart';
 import 'package:nfc_radio/storage/folder.dart';
 
 void main() {
   group('Premium Limits Test', () {
     late FolderProvider folderProvider;
+
+    setUpAll(() => AppConfig.flavorOverride = 'fdroid');
+    tearDownAll(() => AppConfig.flavorOverride = null);
 
     setUp(() {
       folderProvider = FolderProvider();

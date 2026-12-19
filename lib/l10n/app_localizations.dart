@@ -2026,6 +2026,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Free version: up to {songs} audio files will not be added.'**
   String nearbyOfferMergeLimitPreview(int songs);
+
+  /// No description provided for @nearbyTrustedDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted device'**
+  String get nearbyTrustedDevice;
+
+  /// No description provided for @nearbyTrustedNoCode.
+  ///
+  /// In en, this message translates to:
+  /// **'You have shared with this device before. No need to compare a code.'**
+  String get nearbyTrustedNoCode;
+
+  /// No description provided for @nearbyIdentityChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has a different identity than at your last share, for example after reinstalling NFC Radio. Compare the code carefully.'**
+  String get nearbyIdentityChanged;
+
+  /// No description provided for @nearbyTrustedDevicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted devices'**
+  String get nearbyTrustedDevicesTitle;
+
+  /// No description provided for @nearbyTrustedDevicesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No trusted devices yet. Devices are remembered after a successful share.'**
+  String get nearbyTrustedDevicesEmpty;
+
+  /// No description provided for @nearbyTrustedDevicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shares with these devices need no code check. You still have to accept each share.'**
+  String get nearbyTrustedDevicesHint;
+
+  /// No description provided for @nearbyForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get nearbyForget;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

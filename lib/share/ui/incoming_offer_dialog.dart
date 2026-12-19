@@ -118,7 +118,12 @@ class _IncomingOfferDialogState extends State<_IncomingOfferDialog> {
                 ),
               ),
               const SizedBox(height: 16),
-              _VerificationCode(code: widget.offer.verificationCode),
+              TrustNotice(
+                trusted: widget.offer.trusted,
+                identityChanged: widget.offer.identityChanged,
+              ),
+              if (!widget.offer.trusted)
+                _VerificationCode(code: widget.offer.verificationCode),
               if (summary.tagCount > 0) ...[
                 const SizedBox(height: 12),
                 Text(l10n.nearbyOfferTagNote, style: theme.textTheme.bodySmall),
