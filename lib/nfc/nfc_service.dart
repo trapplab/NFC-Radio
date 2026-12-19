@@ -12,6 +12,11 @@ import '../storage/folder.dart';
 import '../audio/music_player.dart';
 
 class NFCService with ChangeNotifier {
+  /// Pretends an idle NFC reader is present without touching the platform,
+  /// e.g. on emulators while taking store screenshots.
+  @visibleForTesting
+  static bool simulateNfcReader = false;
+
   bool _isNfcAvailable = false;
   String? _currentNfcUuid;
   bool _isScanning = false;
@@ -876,6 +881,12 @@ class NFCService with ChangeNotifier {
   }
 
   Future<void> _checkNfcAvailability() async {
+    if (simulateNfcReader) {
+      _isNfcAvailable = true;
+      _isScanning = true;
+      notifyListeners();
+      return;
+    }
     _isNfcAvailable =
         await NfcManager.instance.checkAvailability() ==
         NfcAvailability.enabled;
@@ -1039,6 +1050,12 @@ class NFCService with ChangeNotifier {
       return;
     }
 
+    if (simulateNfcReader) {
+      _isScanning = true;
+      notifyListeners();
+      return;
+    }
+
     // Request permission before starting session
     await _requestNfcPermission();
 
@@ -1068,6 +1085,7 @@ class NFCService with ChangeNotifier {
     _debounceTimer?.cancel();
     _debounceTimer = null;
     notifyListeners();
+    if (simulateNfcReader) return;
     await NfcManager.instance.stopSession();
     debugPrint('NFC session stopped');
   }

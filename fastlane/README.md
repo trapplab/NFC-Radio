@@ -54,3 +54,17 @@ This README.md is auto-generated and will be re-generated every time [_fastlane_
 More information about _fastlane_ can be found on [fastlane.tools](https://fastlane.tools).
 
 The documentation of _fastlane_ can be found on [docs.fastlane.tools](https://docs.fastlane.tools).
+
+## Generate app images
+
+```bash
+# One-time setup
+~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "emulator" "system-images;android-34;aosp_atd;x86_64"
+~/Android/Sdk/cmdline-tools/latest/bin/avdmanager create avd -n screenshots -k "system-images;android-34;aosp_atd;x86_64" -d pixel_6
+
+# Each time: start headless, wait for boot, take screenshots, shut down
+~/Android/Sdk/emulator/emulator -avd screenshots -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect &
+adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+./scripts/take_screenshots.sh
+adb emu kill
+```

@@ -46,7 +46,8 @@ platform :android do
       json_key: 'fastlane/supply.json',
       skip_upload_metadata: false,
       skip_upload_images: true,
-      skip_upload_screenshots: true,
+      skip_upload_screenshots: false,
+      sync_image_upload: true,
       release_status: 'completed'
     )
   end

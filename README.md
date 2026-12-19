@@ -34,6 +34,8 @@ App Overview | App Detail | App Lock
 - **Cross-Platform**: Is tested on Android devices, but might also work on iOS.
 - **Privacy Focused**: No data is collected or stored. Everything is stored locally on the device.
 - **Starter Packs**: Download audio starter packs from GitHub to get started quickly. Like sounds of farm animals, nature, etc.
+- **Nearby sharing**: Send folders and songs directly to another device on the same Wi-Fi or via Wi-Fi Direct – no internet or cloud needed.
+- **Backup & restore**: Export your folders, songs and settings and import them again on the same or a new device.
 
 ## Get audio test files
 
