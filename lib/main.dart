@@ -148,6 +148,7 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
   final Set<String> _quickConnectFlashSuccessIds = {};
   VoidCallback? _quickConnectNfcListener;
   NFCService? _nfcServiceRef;
+  DimmedModeService? _dimmedModeServiceRef;
   bool _isHandlingQuickConnect = false;
 
   // Global keys for tutorial
@@ -505,6 +506,12 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
       nfcService.addListener(_quickConnectNfcListener!);
     }
 
+    // Locking the screen ends Quick Connect, so tags play music again
+    _dimmedModeServiceRef ??= Provider.of<DimmedModeService>(
+      context,
+      listen: false,
+    )..addListener(_onDimmedModeChanged);
+
     // Initialize providers after first frame to ensure context is available
     if (!_initializationStarted) {
       _initializationStarted = true;
@@ -686,7 +693,14 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
     if (_quickConnectNfcListener != null) {
       _nfcServiceRef?.removeListener(_quickConnectNfcListener!);
     }
+    _dimmedModeServiceRef?.removeListener(_onDimmedModeChanged);
     super.dispose();
+  }
+
+  void _onDimmedModeChanged() {
+    if (_dimmedModeServiceRef?.isDimmed == true && _quickConnectMode) {
+      _toggleQuickConnectMode();
+    }
   }
 
   Future<void> _handleQuickConnectNfcScan(String uuid) async {

@@ -156,6 +156,8 @@ class _DimmedModeWrapperState extends State<DimmedModeWrapper> with TickerProvid
     
     debugPrint('DimmedModeWrapper: _onDimmedModeChanged - isDimmed: ${dimmedModeService.isDimmed}, useSystemOverlay: ${settings.useSystemOverlay}');
 
+    _resetThumb();
+
     if (dimmedModeService.isDimmed) {
       // Save current brightness and update
       ScreenBrightness().current.then((brightness) {
@@ -228,6 +230,8 @@ class _DimmedModeWrapperState extends State<DimmedModeWrapper> with TickerProvid
         
         return GestureDetector(
           onHorizontalDragUpdate: (details) {
+            // Updates of the drag that just locked must not move the thumb
+            if (dimmedModeService.isDimmed) return;
             setState(() {
               _dragOffset += details.delta.dx;
               _dragOffset = _dragOffset.clamp(0.0, availableWidth);
@@ -311,6 +315,13 @@ class _DimmedModeWrapperState extends State<DimmedModeWrapper> with TickerProvid
     );
   }
   
+  /// Puts the slide-to-lock thumb back to the leftmost position at once.
+  void _resetThumb() {
+    _thumbAnimationController.stop();
+    _thumbAnimation = const AlwaysStoppedAnimation<double>(0.0);
+    _dragOffset = 0.0;
+  }
+
   void _animateThumbToPosition(double targetPosition) {
     _thumbAnimation = Tween<double>(begin: _dragOffset, end: targetPosition).animate(
       CurvedAnimation(parent: _thumbAnimationController, curve: Curves.easeOut),
