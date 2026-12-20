@@ -63,7 +63,10 @@ void main() async {
 }
 
 class NFCJukeboxApp extends StatelessWidget {
-  const NFCJukeboxApp({super.key});
+  const NFCJukeboxApp({super.key, this.locale});
+
+  /// Forces the app language instead of the device language.
+  final Locale? locale;
 
   @override
   Widget build(BuildContext context) {
@@ -114,6 +117,7 @@ class NFCJukeboxApp extends StatelessWidget {
                 showDragHandle: true,
               ),
             ),
+            locale: locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             onGenerateTitle: (context) =>

@@ -37,6 +37,12 @@ All flavors additionally use Wi-Fi state/multicast and Wi-Fi Direct (NEARBY_WIFI
 ## Tests
 Run `flutter test` (use `flutter/bin/flutter` from the submodule). Tests must pass for every flavor; tests of flavor-specific code set `AppConfig.flavorOverride` instead of relying on the prepared flavor.
 
+## Store screenshots
+* `integration_test/screenshot_test.dart` seeds localized demo data and takes the screenshots for every language; `test_driver/integration_test.dart` writes them to `fastlane/metadata/android/<locale>/images/phoneScreenshots/` (replacing the old ones, only after all tests passed). `android/fastlane` is a symlink to `fastlane`, so F-Droid and the Play upload use the same files.
+* Locally: start an Android emulator or connect a device and run `scripts/take_screenshots.sh [device id]`. It temporarily sets the screen to 1080x1920 @ 420 dpi (override with `SCREENSHOT_SIZE`/`SCREENSHOT_DENSITY`; Google Play needs an aspect ratio of at most 2:1) and runs in profile mode. Debug runs never capture screenshots, so they can be used as a dry run.
+* CI: run the "Store Screenshots" workflow manually before tagging a release; it opens a PR with the new screenshots (F-Droid takes them from the tagged commit).
+* When adding a language, add it to `_fastlaneLocales` and `_demoData` in the screenshot test.
+
 ## bump version
 To bump the version, do the following:
 1. Bump version `version: ` with version string and version code (MAJOR * 10000 + MINOR * 100 + PATCH) e.g. `version: 0.8.0+800` in:
