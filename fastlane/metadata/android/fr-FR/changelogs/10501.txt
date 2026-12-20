@@ -1,0 +1,7 @@
+## Ajouté
+- Bouton de menu sur les morceaux pour les modifier sans appui long
+## Modifié
+- La sélection de fichiers s'ouvre dans le dossier du dernier audio ajouté
+## Corrigé
+- Après un morceau seul, aucun autre morceau ou dossier ne démarre automatiquement
+- Wi-Fi Direct : les appareils sont trouvés même connectés à des réseaux Wi-Fi différents

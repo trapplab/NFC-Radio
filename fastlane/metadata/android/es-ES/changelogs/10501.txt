@@ -1,0 +1,7 @@
+## Añadido
+- Botón de menú en las canciones para editarlas sin pulsación larga
+## Cambiado
+- La selección de archivos abre la carpeta del último audio añadido
+## Corregido
+- Tras una canción suelta ya no empieza otra canción o carpeta automáticamente
+- Wi-Fi Direct: los dispositivos se encuentran aunque estén conectados a redes Wi-Fi distintas

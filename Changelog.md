@@ -13,6 +13,15 @@
 
 # Changelog
 
+## [1.5.1]
+### Added
+- Menu button on songs to edit them without a long press
+### Changed
+- File selection opens in the folder of the last added audio file
+### Fixed
+- After a single song no other song or folder starts automatically
+- Wi-Fi Direct: devices are found when both are connected to different Wi-Fi networks
+
 ## [1.5.0]
 ### Added
 - Nearby share: send folders or single audio files incl. NFC tags and folder settings to a device nearby via Wi-Fi or Wi-Fi Direct

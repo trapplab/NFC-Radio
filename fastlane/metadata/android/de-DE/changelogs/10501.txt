@@ -1,0 +1,7 @@
+## Hinzugefügt
+- Menü-Knopf an Liedern, um sie ohne langes Drücken zu bearbeiten
+## Geändert
+- Die Dateiauswahl öffnet den Ordner der zuletzt hinzugefügten Audiodatei
+## Behoben
+- Nach einem einzelnen Lied startet kein anderes Lied oder Ordner mehr automatisch
+- Wi-Fi Direct: Geräte werden gefunden, wenn beide mit unterschiedlichen WLANs verbunden sind

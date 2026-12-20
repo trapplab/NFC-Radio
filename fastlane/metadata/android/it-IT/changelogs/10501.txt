@@ -1,0 +1,7 @@
+## Aggiunto
+- Pulsante menu sui brani per modificarli senza pressione prolungata
+## Modificato
+- La selezione file si apre nella cartella dell'ultimo audio aggiunto
+## Corretto
+- Dopo un singolo brano non parte più automaticamente un altro brano o cartella
+- Wi-Fi Direct: i dispositivi vengono trovati anche se connessi a reti Wi-Fi diverse
