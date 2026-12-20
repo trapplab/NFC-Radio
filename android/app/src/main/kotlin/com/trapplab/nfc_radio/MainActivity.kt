@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.provider.DocumentsContract
 import android.util.Log
 import com.trapplab.nfc_radio.nearby.NearbyPlugin
 import io.flutter.embedding.android.FlutterActivity
@@ -19,6 +21,8 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_CODE_SAVE_BACKUP = 1002
         private const val REQUEST_CODE_PICK_BACKUP = 1003
         private const val TAG = "MainActivity"
+        private const val PREFS_NAME = "audio_picker"
+        private const val PREF_LAST_AUDIO_URI = "last_audio_uri"
     }
 
     private var methodChannel: MethodChannel? = null
@@ -103,8 +107,27 @@ class MainActivity : FlutterActivity() {
             type = if (filterAudioOnly) "audio/*" else "*/*"
             addCategory(Intent.CATEGORY_OPENABLE)
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            lastPickedAudioUri()?.let {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    putExtra(DocumentsContract.EXTRA_INITIAL_URI, it)
+                }
+            }
         }
         startActivityForResult(Intent.createChooser(intent, "Select Audio App"), REQUEST_CODE_PICK_AUDIO)
+    }
+
+    /** Last picked audio document; the system picker opens in its folder. */
+    private fun lastPickedAudioUri(): Uri? =
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .getString(PREF_LAST_AUDIO_URI, null)
+            ?.let { Uri.parse(it) }
+
+    private fun rememberPickedAudioUri(uri: Uri) {
+        if (!DocumentsContract.isDocumentUri(this, uri)) return
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putString(PREF_LAST_AUDIO_URI, uri.toString())
+            .apply()
     }
 
     private fun saveBackup(sourcePath: String, fileName: String, result: MethodChannel.Result) {
@@ -199,10 +222,14 @@ class MainActivity : FlutterActivity() {
                     for (i in 0 until clipData.itemCount) {
                         copyFileToInternalStorage(clipData.getItemAt(i).uri)?.let { files.add(it) }
                     }
+                    if (clipData.itemCount > 0) {
+                        rememberPickedAudioUri(clipData.getItemAt(0).uri)
+                    }
                 } else {
                     // Single file selected
                     data?.data?.let { uri ->
                         copyFileToInternalStorage(uri)?.let { files.add(it) }
+                        rememberPickedAudioUri(uri)
                     }
                 }
                 pendingPickResult?.success(files)

@@ -121,33 +121,69 @@ class WifiDirect(
     ) = guarded(callback) {
         val ch = channel()
         resetReceiver {
-            val config = WifiP2pConfig.Builder()
-                .setNetworkName(networkName)
-                .setPassphrase(passphrase)
-                .build()
-            try {
-                manager!!.createGroup(ch, config, listener(
-                    onSuccess = {
-                        val service = WifiP2pDnsSdServiceInfo.newInstance(
-                            SERVICE_INSTANCE,
-                            SERVICE_TYPE,
-                            txt,
-                        )
-                        manager.addLocalService(ch, service, listener(
-                            onSuccess = {
-                                receiverActive = true
-                                handler.removeCallbacks(keepDiscoverable)
-                                handler.post(keepDiscoverable)
-                                callback.success(null)
-                            },
-                            onFailure = { callback.error("ADD_SERVICE_FAILED", reasonName(it)) },
-                        ))
-                    },
-                    onFailure = { callback.error("CREATE_GROUP_FAILED", reasonName(it)) },
-                ))
-            } catch (e: SecurityException) {
-                callback.error("PERMISSION", e.message)
-            }
+            createGroup(ch, networkName, passphrase, WifiP2pConfig.GROUP_OWNER_BAND_2GHZ, txt, callback)
+        }
+    }
+
+    /**
+     * Creates the group on [band]. With the automatic band the group follows
+     * the channel of a connected Wi-Fi (often 5 GHz), where a sender that is
+     * connected to another Wi-Fi does not find it: P2P discovery listens on the
+     * 2.4 GHz social channels. Falls back to the automatic band if the device
+     * cannot open a 2.4 GHz group.
+     */
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun createGroup(
+        ch: WifiP2pManager.Channel,
+        networkName: String,
+        passphrase: String,
+        band: Int,
+        txt: Map<String, String>,
+        callback: Callback,
+    ) {
+        val config = WifiP2pConfig.Builder()
+            .setNetworkName(networkName)
+            .setPassphrase(passphrase)
+            .setGroupOperatingBand(band)
+            .build()
+        try {
+            manager!!.createGroup(ch, config, listener(
+                onSuccess = { announceService(ch, txt, callback) },
+                onFailure = { reason ->
+                    if (band != WifiP2pConfig.GROUP_OWNER_BAND_AUTO) {
+                        Log.w(TAG, "2.4 GHz group failed (${reasonName(reason)}), using any band")
+                        removeGroup {
+                            createGroup(ch, networkName, passphrase,
+                                WifiP2pConfig.GROUP_OWNER_BAND_AUTO, txt, callback)
+                        }
+                    } else {
+                        callback.error("CREATE_GROUP_FAILED", reasonName(reason))
+                    }
+                },
+            ))
+        } catch (e: SecurityException) {
+            callback.error("PERMISSION", e.message)
+        }
+    }
+
+    private fun announceService(
+        ch: WifiP2pManager.Channel,
+        txt: Map<String, String>,
+        callback: Callback,
+    ) {
+        val service = WifiP2pDnsSdServiceInfo.newInstance(SERVICE_INSTANCE, SERVICE_TYPE, txt)
+        try {
+            manager!!.addLocalService(ch, service, listener(
+                onSuccess = {
+                    receiverActive = true
+                    handler.removeCallbacks(keepDiscoverable)
+                    handler.post(keepDiscoverable)
+                    callback.success(null)
+                },
+                onFailure = { callback.error("ADD_SERVICE_FAILED", reasonName(it)) },
+            ))
+        } catch (e: SecurityException) {
+            callback.error("PERMISSION", e.message)
         }
     }
 

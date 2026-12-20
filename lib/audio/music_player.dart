@@ -99,6 +99,36 @@ class MusicPlayer with ChangeNotifier {
     });
   }
 
+  /// Plays [song] on its own. A running folder playlist is left (its position
+  /// is kept for the next start), so nothing else starts when the song ends.
+  Future<void> playSingleSong(Song song) async {
+    if (_isPlaylistMode) {
+      debugPrint('🎶 Single song requested - leaving playlist mode');
+      _leavePlaylistMode(keepPosition: true);
+    }
+    await playMusic(song);
+  }
+
+  /// Persists the folder's playback position ([keepPosition]) or resets it
+  /// for a fresh start, then clears all playlist state.
+  void _leavePlaylistMode({required bool keepPosition}) {
+    final folderId = _currentPlaylistFolderId;
+    if (folderId != null) {
+      if (keepPosition) {
+        _notifyPlaylistPosition();
+      } else {
+        onPlaylistPositionChanged?.call(folderId, null, 0);
+      }
+    }
+    _isPlaylistMode = false;
+    _playlist = [];
+    _currentPlaylistIndex = -1;
+    _shuffleHistory = [];
+    _isShuffleEnabled = false;
+    _isLoopPlaylistEnabled = false;
+    _currentPlaylistFolderId = null;
+  }
+
   Future<void> playMusic(Song song) async {
     final musicFilePath = song.filePath;
     final songTitle = song.title;
@@ -348,16 +378,7 @@ class MusicPlayer with ChangeNotifier {
 
       // Clear playlist state so the folder no longer appears active
       if (_isPlaylistMode) {
-        if (_currentPlaylistFolderId != null) {
-          onPlaylistPositionChanged?.call(_currentPlaylistFolderId!, null, 0);
-        }
-        _isPlaylistMode = false;
-        _playlist = [];
-        _currentPlaylistIndex = -1;
-        _shuffleHistory = [];
-        _isShuffleEnabled = false;
-        _isLoopPlaylistEnabled = false;
-        _currentPlaylistFolderId = null;
+        _leavePlaylistMode(keepPosition: false);
       }
 
       debugPrint('MusicPlayer: Stopped playback and cleared state');
@@ -641,18 +662,8 @@ class MusicPlayer with ChangeNotifier {
 
   Future<void> stopPlaylist() async {
     debugPrint('🎶 Stopping playlist mode');
-    _isPlaylistMode = false;
-    _playlist = [];
-    _currentPlaylistIndex = -1;
-    _shuffleHistory = [];
-    _isShuffleEnabled = false;
-    _isLoopPlaylistEnabled = false;
-
-    // Persist final state before clearing folder ID (null = fresh start next time)
-    if (_currentPlaylistFolderId != null) {
-      onPlaylistPositionChanged?.call(_currentPlaylistFolderId!, null, 0);
-    }
-    _currentPlaylistFolderId = null;
+    // Persist final state (null = fresh start next time) and clear the playlist
+    _leavePlaylistMode(keepPosition: false);
 
     await _audioPlayer.stop();
     _currentState = PlayerState.stopped;

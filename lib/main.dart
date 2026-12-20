@@ -2977,7 +2977,7 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                   if (isCurrent) {
                     await musicPlayer.togglePlayPause();
                   } else {
-                    await musicPlayer.playMusic(song);
+                    await musicPlayer.playSingleSong(song);
                   }
                 },
           onLongPress: _quickConnectMode
@@ -3026,6 +3026,24 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                   const SizedBox(width: 4),
                   Icon(Icons.nfc, size: 16, color: scheme.primary),
                 ],
+                if (!_quickConnectMode)
+                  IconButton(
+                    icon: const Icon(Icons.more_vert, size: 20),
+                    tooltip: l10n.moreActions,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 40,
+                    ),
+                    onPressed: () => _showSongActionsDialog(
+                      context,
+                      song,
+                      folderId,
+                      folderProvider,
+                      songProvider,
+                    ),
+                  ),
               ],
             ),
           ),
