@@ -3,7 +3,6 @@ package com.trapplab.nfc_radio.nearby
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.net.MacAddress
 import android.net.wifi.p2p.WifiP2pConfig
 import android.net.wifi.p2p.WifiP2pManager
 import android.net.wifi.p2p.nsd.WifiP2pDnsSdServiceInfo
@@ -31,11 +30,14 @@ class WifiDirect(
     companion object {
         private const val TAG = "NearbyWifiDirect"
         const val SERVICE_TYPE = "_nfcradio._tcp"
-        private const val SERVICE_INSTANCE = "NFCRadio"
+        private const val SERVICE_INSTANCE = "nfcradio"
         private const val DISCOVERY_INTERVAL_MS = 15_000L
         private const val DISCOVERABLE_INTERVAL_MS = 20_000L
-        private const val CONNECT_TIMEOUT_MS = 30_000L
+        private const val CONNECT_TIMEOUT_MS = 45_000L
         private const val CONNECT_POLL_MS = 1_000L
+        private const val GROUP_INFO_RETRIES = 10
+        private const val GROUP_INFO_RETRY_MS = 300L
+        private const val TXT_FREQUENCY = "fq"
     }
 
     private val manager = context.getSystemService(Context.WIFI_P2P_SERVICE) as WifiP2pManager?
@@ -47,6 +49,7 @@ class WifiDirect(
     private var pendingConnect: Callback? = null
     private var connectDeadline = 0L
     private var connectNetworkName: String? = null
+    private val peerFrequencies = mutableMapOf<String, Int>()
 
     /** Result callback independent of Flutter, see [NearbyPlugin]. */
     interface Callback {
@@ -67,11 +70,40 @@ class WifiDirect(
     }
 
     private fun listener(
+        op: String,
         onSuccess: () -> Unit = {},
         onFailure: (Int) -> Unit = {},
     ) = object : WifiP2pManager.ActionListener {
-        override fun onSuccess() = onSuccess()
-        override fun onFailure(reason: Int) = onFailure(reason)
+        override fun onSuccess() {
+            Log.d(TAG, "$op ok")
+            onSuccess()
+        }
+
+        override fun onFailure(reason: Int) {
+            Log.w(TAG, "$op failed: ${reasonName(reason)}")
+            onFailure(reason)
+        }
+    }
+
+    private fun logPeers(ch: WifiP2pManager.Channel) {
+        manager?.requestPeers(ch) { peers ->
+            val list = peers?.deviceList.orEmpty()
+            Log.d(TAG, "peers (${list.size}): " + list.joinToString {
+                "${it.deviceName}/${it.deviceAddress} go=${it.isGroupOwner} status=${it.status}"
+            })
+        }
+    }
+
+    private fun logGroup(ch: WifiP2pManager.Channel) {
+        manager?.requestGroupInfo(ch) { group ->
+            if (group == null) {
+                Log.d(TAG, "group: none")
+            } else {
+                Log.d(TAG, "group: ${group.networkName} owner=${group.owner?.deviceAddress} " +
+                    "iface=${group.`interface`} freq=${group.frequency} " +
+                    "clients=${group.clientList.size}")
+            }
+        }
     }
 
     private fun reasonName(reason: Int) = when (reason) {
@@ -104,7 +136,9 @@ class WifiDirect(
         override fun run() {
             if (!receiverActive) return
             try {
-                manager?.discoverPeers(channel(), listener())
+                val ch = channel()
+                manager?.discoverPeers(ch, listener("receiver discoverPeers"))
+                logGroup(ch)
             } catch (e: Exception) {
                 Log.w(TAG, "discoverPeers failed", e)
             }
@@ -148,7 +182,8 @@ class WifiDirect(
             .build()
         try {
             manager!!.createGroup(ch, config, listener(
-                onSuccess = { announceService(ch, txt, callback) },
+                "createGroup band=$band",
+                onSuccess = { announceWithFrequency(ch, txt, callback, GROUP_INFO_RETRIES) },
                 onFailure = { reason ->
                     if (band != WifiP2pConfig.GROUP_OWNER_BAND_AUTO) {
                         Log.w(TAG, "2.4 GHz group failed (${reasonName(reason)}), using any band")
@@ -166,6 +201,33 @@ class WifiDirect(
         }
     }
 
+    /**
+     * Adds the group's frequency to the TXT record, so a sender can join the
+     * group without scanning all channels first.
+     */
+    private fun announceWithFrequency(
+        ch: WifiP2pManager.Channel,
+        txt: Map<String, String>,
+        callback: Callback,
+        retries: Int,
+    ) {
+        try {
+            manager!!.requestGroupInfo(ch) { group ->
+                val frequency = group?.frequency ?: 0
+                when {
+                    frequency > 0 -> announceService(ch, txt + (TXT_FREQUENCY to "$frequency"), callback)
+                    retries > 0 -> handler.postDelayed(
+                        { announceWithFrequency(ch, txt, callback, retries - 1) },
+                        GROUP_INFO_RETRY_MS,
+                    )
+                    else -> announceService(ch, txt, callback)
+                }
+            }
+        } catch (e: SecurityException) {
+            callback.error("PERMISSION", e.message)
+        }
+    }
+
     private fun announceService(
         ch: WifiP2pManager.Channel,
         txt: Map<String, String>,
@@ -174,6 +236,7 @@ class WifiDirect(
         val service = WifiP2pDnsSdServiceInfo.newInstance(SERVICE_INSTANCE, SERVICE_TYPE, txt)
         try {
             manager!!.addLocalService(ch, service, listener(
+                "addLocalService",
                 onSuccess = {
                     receiverActive = true
                     handler.removeCallbacks(keepDiscoverable)
@@ -193,7 +256,7 @@ class WifiDirect(
         handler.removeCallbacks(keepDiscoverable)
         try {
             resetReceiver {}
-            manager?.stopPeerDiscovery(channel(), listener())
+            manager?.stopPeerDiscovery(channel(), listener("receiver stopPeerDiscovery"))
         } catch (e: Exception) {
             Log.w(TAG, "stopReceiver failed", e)
         }
@@ -203,6 +266,7 @@ class WifiDirect(
     private fun resetReceiver(then: () -> Unit) {
         val ch = channel()
         manager!!.clearLocalServices(ch, listener(
+            "clearLocalServices",
             onSuccess = { removeGroup(then) },
             onFailure = { removeGroup(then) },
         ))
@@ -210,7 +274,7 @@ class WifiDirect(
 
     private fun removeGroup(then: () -> Unit) {
         try {
-            manager!!.removeGroup(channel(), listener(onSuccess = then, onFailure = { then() }))
+            manager!!.removeGroup(channel(), listener("removeGroup", onSuccess = then, onFailure = { then() }))
         } catch (e: SecurityException) {
             then()
         }
@@ -223,10 +287,9 @@ class WifiDirect(
             if (!discovering) return
             try {
                 val ch = channel()
-                manager?.discoverPeers(ch, listener())
-                manager?.discoverServices(ch, listener(
-                    onFailure = { Log.w(TAG, "discoverServices failed: ${reasonName(it)}") },
-                ))
+                logPeers(ch)
+                manager?.discoverPeers(ch, listener("sender discoverPeers"))
+                manager?.discoverServices(ch, listener("discoverServices"))
             } catch (e: Exception) {
                 Log.w(TAG, "discovery failed", e)
             }
@@ -238,9 +301,15 @@ class WifiDirect(
         val ch = channel()
         manager!!.setDnsSdResponseListeners(
             ch,
-            { _, _, _ -> },
+            { instanceName, registrationType, device ->
+                Log.d(TAG, "service: $instanceName $registrationType from ${device.deviceAddress}")
+            },
             { fullDomainName, record, device ->
+                Log.d(TAG, "txt record: $fullDomainName from ${device.deviceAddress}")
                 if (fullDomainName.lowercase().contains(SERVICE_TYPE)) {
+                    record[TXT_FREQUENCY]?.toIntOrNull()?.let {
+                        peerFrequencies[device.deviceAddress] = it
+                    }
                     emit(
                         mapOf(
                             "type" to "wifiDirectPeer",
@@ -252,6 +321,7 @@ class WifiDirect(
             },
         )
         manager.clearServiceRequests(ch, listener(
+            "clearServiceRequests",
             onSuccess = { addServiceRequest(ch, callback) },
             onFailure = { addServiceRequest(ch, callback) },
         ))
@@ -261,8 +331,9 @@ class WifiDirect(
         try {
             manager!!.addServiceRequest(
                 ch,
-                WifiP2pDnsSdServiceRequest.newInstance(SERVICE_TYPE),
+                WifiP2pDnsSdServiceRequest.newInstance(),
                 listener(
+                    "addServiceRequest",
                     onSuccess = {
                         discovering = true
                         handler.removeCallbacks(discoveryLoop)
@@ -283,8 +354,8 @@ class WifiDirect(
         handler.removeCallbacks(discoveryLoop)
         try {
             val ch = channel()
-            manager?.clearServiceRequests(ch, listener())
-            manager?.stopPeerDiscovery(ch, listener())
+            manager?.clearServiceRequests(ch, listener("clearServiceRequests"))
+            manager?.stopPeerDiscovery(ch, listener("sender stopPeerDiscovery"))
         } catch (e: Exception) {
             Log.w(TAG, "stopDiscovery failed", e)
         }
@@ -300,16 +371,11 @@ class WifiDirect(
     ) = guarded(callback) {
         finishConnect { it.error("CANCELLED", "Replaced by a new connection") }
         stopDiscovery()
+        val frequency = deviceAddress?.let { peerFrequencies[it] }
         val builder = WifiP2pConfig.Builder()
             .setNetworkName(networkName)
             .setPassphrase(passphrase)
-        if (deviceAddress != null) {
-            try {
-                builder.setDeviceAddress(MacAddress.fromString(deviceAddress))
-            } catch (e: IllegalArgumentException) {
-                Log.w(TAG, "Invalid device address $deviceAddress")
-            }
-        }
+        if (frequency != null) builder.setGroupOperatingFrequency(frequency)
         val config = builder.build()
         val ch = channel()
         pendingConnect = callback
@@ -317,7 +383,9 @@ class WifiDirect(
         connectDeadline = System.currentTimeMillis() + CONNECT_TIMEOUT_MS
         removeGroup {
             try {
+                Log.d(TAG, "connect to $networkName address=$deviceAddress freq=$frequency")
                 manager!!.connect(ch, config, listener(
+                    "connect",
                     onSuccess = { handler.postDelayed(pollConnection, CONNECT_POLL_MS) },
                     onFailure = { reason ->
                         finishConnect { it.error("CONNECT_FAILED", reasonName(reason)) }
@@ -334,7 +402,7 @@ class WifiDirect(
             if (pendingConnect == null) return
             if (System.currentTimeMillis() > connectDeadline) {
                 try {
-                    manager?.cancelConnect(channel(), listener())
+                    manager?.cancelConnect(channel(), listener("cancelConnect"))
                 } catch (_: Exception) {
                 }
                 finishConnect { it.error("TIMEOUT", "Wi-Fi Direct connection timed out") }
@@ -344,6 +412,8 @@ class WifiDirect(
                 val ch = channel()
                 manager!!.requestConnectionInfo(ch) { info ->
                     val owner = info?.groupOwnerAddress
+                    Log.d(TAG, "connection: formed=${info?.groupFormed} " +
+                        "owner=${info?.isGroupOwner} address=$owner")
                     if (info == null || !info.groupFormed || info.isGroupOwner || owner == null) {
                         handler.postDelayed(this, CONNECT_POLL_MS)
                         return@requestConnectionInfo
@@ -375,7 +445,7 @@ class WifiDirect(
         finishConnect { it.error("CANCELLED", "Disconnected") }
         try {
             val ch = channel()
-            manager?.cancelConnect(ch, listener())
+            manager?.cancelConnect(ch, listener("cancelConnect"))
             removeGroup {}
         } catch (e: Exception) {
             Log.w(TAG, "disconnect failed", e)
