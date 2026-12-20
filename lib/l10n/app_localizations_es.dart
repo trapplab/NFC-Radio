@@ -917,7 +917,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get nearbyTurnOnWifi => 'Activar';
 
   @override
-  String get nearbyWifiDirectUnsupported => 'Wi-Fi Direct requiere Android 10 o posterior. Ambos dispositivos deben estar en la misma red Wi-Fi.';
+  String get nearbyWifiDirectUnsupported => 'Wi-Fi Direct requiere Android 13 o posterior. Ambos dispositivos deben estar en la misma red Wi-Fi.';
 
   @override
   String get nearbyWifiDirectNoPermission => 'Sin el permiso, solo se encuentran dispositivos en la misma red Wi-Fi.';
@@ -929,16 +929,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get nearbyWifiDirectFailed => 'No se pudo iniciar Wi-Fi Direct. Los dispositivos en la misma red Wi-Fi se siguen encontrando.';
 
   @override
-  String get nearbyLocationOff => 'Activa la ubicación para usar Wi-Fi Direct. Android la necesita para encontrar dispositivos; NFC Radio no usa tu ubicación.';
-
-  @override
-  String get nearbyTurnOnLocation => 'Activar';
-
-  @override
   String get nearbyPermissionTitle => 'Compartir sin red Wi-Fi';
 
   @override
-  String get nearbyPermissionText => 'Para compartir sin una red Wi-Fi común, NFC Radio usa Wi-Fi Direct. Android exige para ello el permiso «Dispositivos cercanos» («Ubicación» en Android 10 a 12). NFC Radio no usa tu ubicación.';
+  String get nearbyPermissionText => 'Para compartir sin una red Wi-Fi común, NFC Radio usa Wi-Fi Direct. Android exige para ello el permiso «Dispositivos cercanos». NFC Radio no usa tu ubicación.';
 
   @override
   String get nearbyNotNow => 'Ahora no';

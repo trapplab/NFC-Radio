@@ -58,7 +58,7 @@ class WifiDirect(
     }
 
     val isSupported: Boolean
-        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             manager != null &&
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_WIFI_DIRECT)
 
@@ -116,7 +116,7 @@ class WifiDirect(
     /** Runs [block] and reports a missing runtime permission as an error. */
     private inline fun guarded(callback: Callback, block: () -> Unit) {
         if (!isSupported) {
-            callback.error("UNSUPPORTED", "Wi-Fi Direct needs Android 10+")
+            callback.error("UNSUPPORTED", "Wi-Fi Direct needs Android 13+")
             return
         }
         try {

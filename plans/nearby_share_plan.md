@@ -82,7 +82,7 @@ Wi-Fi Direct link and reports peers; no data passes through Kotlin.
 | Advertised data (TXT) | `v`, `id`, `alias`, `fp`, `app`, `port` | same + `net` (group name) and `pass` (group passphrase) |
 | Receiver side | `SecureServerSocket` on a random port, mDNS registration | Creates a P2P group as group owner with random name/passphrase (`WifiP2pConfig.Builder`, API 29+) while the Receive screen is open; same `SecureServerSocket` |
 | Sender side | `SecureSocket.connect(host, port)` | `WifiP2pManager.connect(WifiP2pConfig.Builder().setNetworkName().setPassphrase())` – no system dialog – then `SecureSocket.connect('192.168.49.1', port)` |
-| Android version | all | **Android 10+ (API 29)** on both devices; older devices show "Wi-Fi Direct not supported, use the same Wi-Fi" |
+| Android version | all | **Android 13+ (API 33)** on both devices (no location permission, see 3.4); older devices show "Wi-Fi Direct not supported, use the same Wi-Fi" |
 | Speed | 10–50 MB/s | 5–30 MB/s |
 
 **Link choice** is made by the sender when the user taps a device: if the device was seen via mDNS → LAN,
@@ -249,7 +249,7 @@ Upgrade button.
 <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
 <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
 <!-- NEARBY_WIFI_DEVICES (neverForLocation) already declared – Wi-Fi Direct on API 33+ -->
-<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32"/>
+<!-- No location permission: Wi-Fi Direct on API 29-32 would need it -->
 
 <uses-feature android:name="android.hardware.wifi.direct" android:required="false"/>
 ```
@@ -259,8 +259,8 @@ If they are denied, Wi-Fi Direct is disabled and same-Wi-Fi sharing still works 
 permission). Prompt to enable Wi-Fi when it is off.
 
 Store policy notes:
-- Play: location permission (API 29–32 only, required by Android for Wi-Fi Direct) needs a prominent
-  disclosure + data-safety entry ("used only to find nearby devices, never stored or sent").
+- Play: the app targets children (Families policy), so it must not declare any location permission –
+  not even with `maxSdkVersion="32"`. Wi-Fi Direct is therefore limited to Android 13+ in all flavors.
 - F-Droid: no GMS, no tracking → no anti-features expected.
 
 ### 3.5 New dependencies (verify license + F-Droid compatibility before adding)

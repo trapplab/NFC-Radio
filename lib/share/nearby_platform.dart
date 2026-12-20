@@ -8,19 +8,14 @@ class NearbyCapabilities {
   final int sdkInt;
   final bool wifiDirect;
   final bool wifiEnabled;
-  final bool locationEnabled;
   final String? deviceName;
 
   const NearbyCapabilities({
     this.sdkInt = 0,
     this.wifiDirect = false,
     this.wifiEnabled = true,
-    this.locationEnabled = true,
     this.deviceName,
   });
-
-  /// Wi-Fi Direct needs location services on Android 10-12.
-  bool get needsLocationForWifiDirect => sdkInt >= 29 && sdkInt <= 32;
 }
 
 /// A receiver announced via Wi-Fi Direct service discovery.
@@ -59,7 +54,6 @@ class NearbyPlatform {
         sdkInt: raw?['sdkInt'] as int? ?? 0,
         wifiDirect: raw?['wifiDirect'] == true,
         wifiEnabled: raw?['wifiEnabled'] != false,
-        locationEnabled: raw?['locationEnabled'] != false,
         deviceName: raw?['deviceName'] as String?,
       );
     } on PlatformException catch (e) {
@@ -83,8 +77,6 @@ class NearbyPlatform {
   Future<void> releaseMulticastLock() => _call('releaseMulticastLock');
 
   Future<void> openWifiSettings() => _call('openWifiSettings');
-
-  Future<void> openLocationSettings() => _call('openLocationSettings');
 
   /// Free space at [path], or null if unknown.
   Future<int?> freeBytes(String path) async {

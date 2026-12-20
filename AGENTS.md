@@ -21,7 +21,7 @@
 ## Flavours
 The app can be built with three flavors. Switch with `scripts/prepare_flavor.sh <github|fdroid|play>` (copies the matching pubspec and `lib/iap/` implementation and generates `lib/config/flavor_config.dart`).
 
-All flavors additionally use Wi-Fi state/multicast and Wi-Fi Direct (NEARBY_WIFI_DEVICES on Android 13+, location on Android 10-12 only) for nearby share.
+All flavors additionally use Wi-Fi state/multicast and Wi-Fi Direct (NEARBY_WIFI_DEVICES, Android 13+) for nearby share. No location permission is requested (Google Play Families policy: the app targets children), so older devices share over the same Wi-Fi only.
 
 * **Github**:
   * Contains all features, checks for updates on the Github release page.

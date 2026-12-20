@@ -1682,7 +1682,7 @@ abstract class AppLocalizations {
   /// No description provided for @nearbyWifiDirectUnsupported.
   ///
   /// In en, this message translates to:
-  /// **'Wi-Fi Direct needs Android 10 or newer. Both devices must be in the same Wi-Fi.'**
+  /// **'Wi-Fi Direct needs Android 13 or newer. Both devices must be in the same Wi-Fi.'**
   String get nearbyWifiDirectUnsupported;
 
   /// No description provided for @nearbyWifiDirectNoPermission.
@@ -1703,18 +1703,6 @@ abstract class AppLocalizations {
   /// **'Wi-Fi Direct could not be started. Devices in the same Wi-Fi can still be found.'**
   String get nearbyWifiDirectFailed;
 
-  /// No description provided for @nearbyLocationOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on location to use Wi-Fi Direct. Android needs it to find devices; NFC Radio does not use your location.'**
-  String get nearbyLocationOff;
-
-  /// No description provided for @nearbyTurnOnLocation.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on'**
-  String get nearbyTurnOnLocation;
-
   /// No description provided for @nearbyPermissionTitle.
   ///
   /// In en, this message translates to:
@@ -1724,7 +1712,7 @@ abstract class AppLocalizations {
   /// No description provided for @nearbyPermissionText.
   ///
   /// In en, this message translates to:
-  /// **'To share without a common Wi-Fi network, NFC Radio uses Wi-Fi Direct. Android requires the \"Nearby devices\" permission for this (\"Location\" on Android 10 to 12). NFC Radio does not use your location.'**
+  /// **'To share without a common Wi-Fi network, NFC Radio uses Wi-Fi Direct. Android requires the \"Nearby devices\" permission for this. NFC Radio does not use your location.'**
   String get nearbyPermissionText;
 
   /// No description provided for @nearbyNotNow.

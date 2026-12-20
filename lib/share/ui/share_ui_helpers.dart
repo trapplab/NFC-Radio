@@ -68,9 +68,7 @@ Future<bool> requestWifiDirectPermission(
   NearbyCapabilities capabilities,
 ) async {
   if (!capabilities.wifiDirect) return false;
-  final permission = capabilities.sdkInt >= 33
-      ? Permission.nearbyWifiDevices
-      : Permission.location;
+  const permission = Permission.nearbyWifiDevices;
   var status = await permission.status;
   if (status.isGranted) return true;
   if (status.isPermanentlyDenied || !context.mounted) return false;
@@ -224,7 +222,7 @@ class TrustNotice extends StatelessWidget {
   }
 }
 
-/// Hints about Wi-Fi, location and Wi-Fi Direct with buttons to fix them.
+/// Hints about Wi-Fi and Wi-Fi Direct with buttons to fix them.
 class NearbyConnectivityHints extends StatelessWidget {
   final NearbyShareService service;
   final WifiDirectState wifiDirectState;
@@ -276,18 +274,6 @@ class NearbyConnectivityHints extends StatelessWidget {
       case WifiDirectState.active:
       case WifiDirectState.off:
         break;
-    }
-    if (wifiDirectState == WifiDirectState.active &&
-        capabilities.needsLocationForWifiDirect &&
-        !capabilities.locationEnabled) {
-      hints.add(
-        _Hint(
-          icon: Icons.location_off,
-          text: l10n.nearbyLocationOff,
-          action: l10n.nearbyTurnOnLocation,
-          onAction: () => service.platform.openLocationSettings(),
-        ),
-      );
     }
     return Column(children: hints);
   }

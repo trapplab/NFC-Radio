@@ -3,7 +3,6 @@ package com.trapplab.nfc_radio.nearby
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.location.LocationManager
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
@@ -65,7 +64,6 @@ class NearbyPlugin(
                     "sdkInt" to Build.VERSION.SDK_INT,
                     "wifiDirect" to wifiDirect.isSupported,
                     "wifiEnabled" to (wifiManager?.isWifiEnabled ?: false),
-                    "locationEnabled" to isLocationEnabled(),
                     "deviceName" to deviceName(),
                 )
             )
@@ -95,13 +93,9 @@ class NearbyPlugin(
                 )
                 result.success(null)
             }
-            "openLocationSettings" -> {
-                openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-                result.success(null)
-            }
             "startReceiver" -> {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                    result.error("UNSUPPORTED", "Wi-Fi Direct needs Android 10+", null)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    result.error("UNSUPPORTED", "Wi-Fi Direct needs Android 13+", null)
                     return
                 }
                 val name = call.argument<String>("networkName")
@@ -123,8 +117,8 @@ class NearbyPlugin(
                 result.success(null)
             }
             "connect" -> {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                    result.error("UNSUPPORTED", "Wi-Fi Direct needs Android 10+", null)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                    result.error("UNSUPPORTED", "Wi-Fi Direct needs Android 13+", null)
                     return
                 }
                 val name = call.argument<String>("networkName")
@@ -171,21 +165,6 @@ class NearbyPlugin(
             Log.w(TAG, "Releasing multicast lock failed", e)
         }
         multicastLock = null
-    }
-
-    private fun isLocationEnabled(): Boolean {
-        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager?
-            ?: return false
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            manager.isLocationEnabled
-        } else {
-            @Suppress("DEPRECATION")
-            Settings.Secure.getInt(
-                context.contentResolver,
-                Settings.Secure.LOCATION_MODE,
-                Settings.Secure.LOCATION_MODE_OFF,
-            ) != Settings.Secure.LOCATION_MODE_OFF
-        }
     }
 
     private fun deviceName(): String {
