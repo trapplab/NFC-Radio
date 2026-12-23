@@ -2056,6 +2056,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Forget'**
   String get nearbyForget;
+
+  /// No description provided for @audiobookChaptersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters found'**
+  String get audiobookChaptersTitle;
+
+  /// No description provided for @audiobookChaptersMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" has {count} chapters. Add each chapter as its own audio file?'**
+  String audiobookChaptersMessage(Object count, Object title);
+
+  /// No description provided for @keepAsOneFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as one file'**
+  String get keepAsOneFile;
+
+  /// No description provided for @splitIntoChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Split into chapters'**
+  String get splitIntoChapters;
+
+  /// No description provided for @splittingChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Splitting into chapters…'**
+  String get splittingChapters;
+
+  /// No description provided for @splitChaptersFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not split the file into chapters. It was added as one file.'**
+  String get splitChaptersFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

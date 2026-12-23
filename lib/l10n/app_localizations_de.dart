@@ -1132,4 +1132,24 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get nearbyForget => 'Vergessen';
+
+  @override
+  String get audiobookChaptersTitle => 'Kapitel gefunden';
+
+  @override
+  String audiobookChaptersMessage(Object count, Object title) {
+    return '„$title“ hat $count Kapitel. Jedes Kapitel als eigene Audiodatei hinzufügen?';
+  }
+
+  @override
+  String get keepAsOneFile => 'Als eine Datei behalten';
+
+  @override
+  String get splitIntoChapters => 'In Kapitel aufteilen';
+
+  @override
+  String get splittingChapters => 'Wird in Kapitel aufgeteilt…';
+
+  @override
+  String get splitChaptersFailed => 'Die Datei konnte nicht in Kapitel aufgeteilt werden. Sie wurde als eine Datei hinzugefügt.';
 }

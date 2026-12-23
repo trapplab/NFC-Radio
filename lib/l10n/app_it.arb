@@ -335,5 +335,11 @@
   "nearbyTrustedDevicesTitle": "Dispositivi attendibili",
   "nearbyTrustedDevicesEmpty": "Ancora nessun dispositivo attendibile. I dispositivi vengono ricordati dopo una condivisione riuscita.",
   "nearbyTrustedDevicesHint": "Con questi dispositivi non serve confrontare il codice. Ogni condivisione va comunque accettata.",
-  "nearbyForget": "Dimentica"
+  "nearbyForget": "Dimentica",
+  "audiobookChaptersTitle": "Capitoli trovati",
+  "audiobookChaptersMessage": "«{title}» ha {count} capitoli. Aggiungere ogni capitolo come file audio separato?",
+  "keepAsOneFile": "Mantieni come un file",
+  "splitIntoChapters": "Dividi in capitoli",
+  "splittingChapters": "Divisione in capitoli…",
+  "splitChaptersFailed": "Impossibile dividere il file in capitoli. È stato aggiunto come un unico file."
 }

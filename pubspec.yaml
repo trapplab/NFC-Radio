@@ -62,7 +62,7 @@ dependencies:
   http: ^1.6.0
   intl: ^0.20.2
   font_awesome_flutter: ^11.0.0
-  # in_app_purchase removed for F-Droid compliance
+  in_app_purchase: ^3.3.0
 
 dev_dependencies:
   flutter_test:

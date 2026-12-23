@@ -1132,4 +1132,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nearbyForget => 'Forget';
+
+  @override
+  String get audiobookChaptersTitle => 'Chapters found';
+
+  @override
+  String audiobookChaptersMessage(Object count, Object title) {
+    return '\"$title\" has $count chapters. Add each chapter as its own audio file?';
+  }
+
+  @override
+  String get keepAsOneFile => 'Keep as one file';
+
+  @override
+  String get splitIntoChapters => 'Split into chapters';
+
+  @override
+  String get splittingChapters => 'Splitting into chapters…';
+
+  @override
+  String get splitChaptersFailed => 'Could not split the file into chapters. It was added as one file.';
 }

@@ -335,5 +335,11 @@
   "nearbyTrustedDevicesTitle": "Appareils de confiance",
   "nearbyTrustedDevicesEmpty": "Aucun appareil de confiance pour l'instant. Les appareils sont mémorisés après un partage réussi.",
   "nearbyTrustedDevicesHint": "Avec ces appareils, aucune comparaison de code n'est nécessaire. Chaque partage doit quand même être accepté.",
-  "nearbyForget": "Oublier"
+  "nearbyForget": "Oublier",
+  "audiobookChaptersTitle": "Chapitres trouvés",
+  "audiobookChaptersMessage": "« {title} » contient {count} chapitres. Ajouter chaque chapitre comme fichier audio séparé ?",
+  "keepAsOneFile": "Garder en un seul fichier",
+  "splitIntoChapters": "Diviser en chapitres",
+  "splittingChapters": "Division en chapitres…",
+  "splitChaptersFailed": "Impossible de diviser le fichier en chapitres. Il a été ajouté en un seul fichier."
 }

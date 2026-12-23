@@ -48,6 +48,47 @@ class AudioIntentService {
     }
   }
 
+  /// Number of chapters in an M4B/M4A file, 0 if it has none.
+  Future<int> countChapters(String path) async {
+    if (!_isInitialized) {
+      initialize();
+    }
+    try {
+      final count = await _channel?.invokeMethod<int>('countChapters', {
+        'path': path,
+      });
+      return count ?? 0;
+    } catch (e) {
+      debugPrint('AudioIntentService: Error reading chapters: $e');
+      return 0;
+    }
+  }
+
+  /// Splits the file at [path] into one file per chapter and deletes the
+  /// original. Returns null on failure; the original is then kept.
+  Future<List<ExternalAudioFile>?> splitByChapters(String path) async {
+    if (!_isInitialized) {
+      initialize();
+    }
+    try {
+      final result = await _channel?.invokeMethod<List<dynamic>>(
+        'splitByChapters',
+        {'path': path},
+      );
+      if (result == null || result.isEmpty) return null;
+      return result.map((item) {
+        final fileMap = item as Map<dynamic, dynamic>;
+        return ExternalAudioFile(
+          sourceUri: Uri.file(fileMap['filePath'] as String),
+          displayName: fileMap['displayName'] as String?,
+        );
+      }).toList();
+    } catch (e) {
+      debugPrint('AudioIntentService: Error splitting chapters: $e');
+      return null;
+    }
+  }
+
   Future<bool> openApp(String packageName) async {
     if (!_isInitialized) {
       initialize();

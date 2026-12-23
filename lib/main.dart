@@ -22,6 +22,7 @@ import 'lockscreen/dimmed_mode_wrapper.dart';
 import 'config/update_service.dart';
 import 'config/config.dart';
 import 'iap/iap_service.dart';
+import 'models/external_audio_file.dart';
 import 'services/audio_intent_service.dart';
 import 'services/github_audio_service.dart';
 import 'services/backup_service.dart';
@@ -1673,6 +1674,7 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
     if (!context.mounted) return;
 
     int addedCount = 0;
+    bool limitReached = false;
     for (final audioFile in files) {
       final path = audioFile.sourceUri.isScheme('file')
           ? audioFile.sourceUri.toFilePath()
@@ -1686,23 +1688,146 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
         '',
       );
 
-      final newSong = Song(id: const Uuid().v4(), title: title, filePath: path);
+      List<(String, String)> entries = [(path, title)];
+      if (!limitReached && context.mounted) {
+        final chapters = await _maybeSplitByChapters(context, path, title);
+        if (chapters != null) entries = _chapterEntries(chapters, title);
+      }
 
-      songProvider.addSong(newSong);
-      folderProvider.addSongToFolder(folderId, newSong.id);
-      addedCount++;
-      debugPrint(
-        '📥 Multi-import: Added "$title" to folder $folderId ($addedCount files so far)',
+      final added = _addSongsToFolder(
+        songProvider,
+        folderProvider,
+        folderId,
+        entries,
       );
+      addedCount += added.length;
+      if (added.length < entries.length) limitReached = true;
     }
 
-    if (addedCount > 0 && context.mounted) {
+    if (!context.mounted) return;
+    if (addedCount > 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context)!.filesAdded(addedCount)),
         ),
       );
     }
+    if (limitReached) {
+      folderProvider.showSongLimitDialog(context);
+    }
+  }
+
+  List<(String, String)> _chapterEntries(
+    List<ExternalAudioFile> chapters,
+    String bookTitle,
+  ) => [
+    for (final (i, chapter) in chapters.indexed)
+      (
+        chapter.sourceUri.toFilePath(),
+        (chapter.displayName?.isNotEmpty ?? false)
+            ? chapter.displayName!
+            : '$bookTitle ${i + 1}',
+      ),
+  ];
+
+  /// Adds (path, title) entries as songs to the folder. Files that exceed
+  /// the song limit are deleted. Returns the added songs.
+  List<Song> _addSongsToFolder(
+    SongProvider songProvider,
+    FolderProvider folderProvider,
+    String folderId,
+    List<(String, String)> entries, {
+    bool isLoopEnabled = false,
+    bool rememberPosition = false,
+  }) {
+    final added = <Song>[];
+    for (final (songPath, songTitle) in entries) {
+      if (folderProvider.isSongLimitReached(folderId)) {
+        _deleteQuietly(songPath);
+        continue;
+      }
+      final newSong = Song(
+        id: const Uuid().v4(),
+        title: songTitle,
+        filePath: songPath,
+        isLoopEnabled: isLoopEnabled,
+        rememberPosition: rememberPosition,
+      );
+      songProvider.addSong(newSong);
+      folderProvider.addSongToFolder(folderId, newSong.id);
+      added.add(newSong);
+      debugPrint('📥 Import: Added "$songTitle" to folder $folderId');
+    }
+    return added;
+  }
+
+  static const _chapterExtensions = ['.m4b', '.m4a'];
+
+  /// Offers to split an audiobook with chapters into one file per chapter.
+  /// Returns the chapter files, or null if the file is added as it is.
+  Future<List<ExternalAudioFile>?> _maybeSplitByChapters(
+    BuildContext context,
+    String path,
+    String title,
+  ) async {
+    if (!_chapterExtensions.contains(p.extension(path).toLowerCase())) {
+      return null;
+    }
+    final count = await AudioIntentService().countChapters(path);
+    if (count < 2 || !context.mounted) return null;
+
+    final l10n = AppLocalizations.of(context)!;
+    final split = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.audiobookChaptersTitle),
+        content: Text(l10n.audiobookChaptersMessage(title, count)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.keepAsOneFile),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.splitIntoChapters),
+          ),
+        ],
+      ),
+    );
+    if (split != true || !context.mounted) return null;
+
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final messenger = ScaffoldMessenger.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(width: 24),
+              Expanded(child: Text(l10n.splittingChapters)),
+            ],
+          ),
+        ),
+      ),
+    );
+    final chapters = await AudioIntentService().splitByChapters(path);
+    navigator.pop();
+
+    if (chapters == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.splitChaptersFailed)),
+      );
+    }
+    return chapters;
+  }
+
+  void _deleteQuietly(String path) {
+    if (path.startsWith('content://')) return;
+    File(path).delete().catchError((_) => File(path));
   }
 
   void _showAddFolderDialog(
@@ -1959,6 +2084,63 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                               ),
                             );
                             return;
+                          }
+                          final targetFolderId = currentFolderId;
+                          if (!isEditing && targetFolderId != null) {
+                            final bookTitle = titleController.text.isNotEmpty
+                                ? titleController.text
+                                : (audioFile.displayName ?? p.basename(path))
+                                      .replaceAll(RegExp(r'\.[^.]+$'), '');
+                            final chapters = await _maybeSplitByChapters(
+                              dialogContext,
+                              path,
+                              bookTitle,
+                            );
+                            if (!dialogContext.mounted) return;
+                            if (chapters != null) {
+                              final entries = _chapterEntries(
+                                chapters,
+                                bookTitle,
+                              );
+                              final added = _addSongsToFolder(
+                                songProvider,
+                                folderProvider,
+                                targetFolderId,
+                                entries,
+                                isLoopEnabled: isLoopEnabled,
+                                rememberPosition: rememberPosition,
+                              );
+                              if (dialogNfcUuid != null && added.isNotEmpty) {
+                                mappingProvider.addMapping(
+                                  NFCMusicMapping(
+                                    nfcUuid: dialogNfcUuid!,
+                                    songId: added.first.id,
+                                  ),
+                                );
+                                added.first.connectedNfcUuid = dialogNfcUuid;
+                                songProvider.updateSong(added.first);
+                              }
+                              dialogState.isOpen = false;
+                              nfcService.removeListener(nfcListener);
+                              nfcService.setEditMode(false);
+                              Navigator.pop(dialogContext);
+                              if (!context.mounted) return;
+                              if (added.isNotEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      AppLocalizations.of(
+                                        context,
+                                      )!.filesAdded(added.length),
+                                    ),
+                                  ),
+                                );
+                              }
+                              if (added.length < entries.length) {
+                                folderProvider.showSongLimitDialog(context);
+                              }
+                              return;
+                            }
                           }
                           setState(() {
                             filePathController.text = path;
@@ -5275,7 +5457,7 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
     if (!await file.exists()) return false;
 
     final extension = p.extension(path).toLowerCase();
-    final validExtensions = ['.mp3', '.m4a', '.wav', '.ogg', '.flac', '.aac'];
+    final validExtensions = ['.mp3', '.m4a', '.m4b', '.wav', '.ogg', '.flac', '.aac'];
     return validExtensions.contains(extension);
   }
 

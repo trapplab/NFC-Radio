@@ -335,5 +335,11 @@
   "nearbyTrustedDevicesTitle": "Vertraute Geräte",
   "nearbyTrustedDevicesEmpty": "Noch keine vertrauten Geräte. Geräte werden nach erfolgreichem Teilen gemerkt.",
   "nearbyTrustedDevicesHint": "Beim Teilen mit diesen Geräten ist kein Code-Vergleich nötig. Jede Freigabe muss trotzdem angenommen werden.",
-  "nearbyForget": "Vergessen"
+  "nearbyForget": "Vergessen",
+  "audiobookChaptersTitle": "Kapitel gefunden",
+  "audiobookChaptersMessage": "„{title}“ hat {count} Kapitel. Jedes Kapitel als eigene Audiodatei hinzufügen?",
+  "keepAsOneFile": "Als eine Datei behalten",
+  "splitIntoChapters": "In Kapitel aufteilen",
+  "splittingChapters": "Wird in Kapitel aufgeteilt…",
+  "splitChaptersFailed": "Die Datei konnte nicht in Kapitel aufgeteilt werden. Sie wurde als eine Datei hinzugefügt."
 }

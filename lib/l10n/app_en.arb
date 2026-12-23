@@ -534,5 +534,11 @@
   "nearbyTrustedDevicesTitle": "Trusted devices",
   "nearbyTrustedDevicesEmpty": "No trusted devices yet. Devices are remembered after a successful share.",
   "nearbyTrustedDevicesHint": "Shares with these devices need no code check. You still have to accept each share.",
-  "nearbyForget": "Forget"
+  "nearbyForget": "Forget",
+  "audiobookChaptersTitle": "Chapters found",
+  "audiobookChaptersMessage": "\"{title}\" has {count} chapters. Add each chapter as its own audio file?",
+  "keepAsOneFile": "Keep as one file",
+  "splitIntoChapters": "Split into chapters",
+  "splittingChapters": "Splitting into chapters…",
+  "splitChaptersFailed": "Could not split the file into chapters. It was added as one file."
 }

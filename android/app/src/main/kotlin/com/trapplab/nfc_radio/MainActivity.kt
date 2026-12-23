@@ -71,6 +71,22 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "pickBackup" -> pickBackup(result)
+                "countChapters" -> {
+                    val path = call.argument<String>("path")
+                    if (path == null) {
+                        result.error("INVALID_ARGUMENT", "Path is null", null)
+                    } else {
+                        countChapters(path, result)
+                    }
+                }
+                "splitByChapters" -> {
+                    val path = call.argument<String>("path")
+                    if (path == null) {
+                        result.error("INVALID_ARGUMENT", "Path is null", null)
+                    } else {
+                        splitByChapters(path, result)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
@@ -104,7 +120,13 @@ class MainActivity : FlutterActivity() {
 
     private fun pickAudio(filterAudioOnly: Boolean) {
         val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-            type = if (filterAudioOnly) "audio/*" else "*/*"
+            type = "*/*"
+            if (filterAudioOnly) {
+                putExtra(
+                    Intent.EXTRA_MIME_TYPES,
+                    arrayOf("audio/*", "application/octet-stream")
+                )
+            }
             addCategory(Intent.CATEGORY_OPENABLE)
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             lastPickedAudioUri()?.let {
@@ -154,6 +176,40 @@ class MainActivity : FlutterActivity() {
             )
         }
         startActivityForResult(intent, REQUEST_CODE_PICK_BACKUP)
+    }
+
+    private fun countChapters(path: String, result: MethodChannel.Result) {
+        Thread {
+            val count = AudiobookChapters.read(File(path)).size
+            runOnUiThread { result.success(count) }
+        }.start()
+    }
+
+    /**
+     * Splits an audio file in the app's audio folder into one file per
+     * chapter and deletes the original on success.
+     */
+    private fun splitByChapters(path: String, result: MethodChannel.Result) {
+        Thread {
+            try {
+                val audioDir = File(filesDir, "audio")
+                val source = File(path)
+                if (source.canonicalFile.parentFile != audioDir.canonicalFile) {
+                    throw IllegalArgumentException("File is not in the app's audio folder")
+                }
+                val chapters = AudiobookChapters.read(source)
+                if (chapters.size < 2) throw IllegalStateException("No chapters found")
+                val parts = AudiobookChapters.split(source, chapters, audioDir)
+                source.delete()
+                val files = parts.map { (chapter, file) ->
+                    mapOf("filePath" to file.absolutePath, "displayName" to chapter.title)
+                }
+                runOnUiThread { result.success(files) }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error splitting chapters", e)
+                runOnUiThread { result.error("SPLIT_FAILED", e.message, null) }
+            }
+        }.start()
     }
 
     private fun handleSaveBackupResult(resultCode: Int, data: Intent?) {
