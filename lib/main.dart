@@ -35,6 +35,7 @@ import 'config/settings_provider.dart';
 import 'config/theme_provider.dart';
 import 'config/color_chooser.dart';
 import 'config/social_icon_bar.dart';
+import 'config/figures_gallery.dart';
 import 'config/settings_section_header.dart';
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
@@ -1172,6 +1173,10 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                   ),
                   onTap: () => _confirmImportBackup(context),
                 ),
+                SettingsSectionHeader(
+                  AppLocalizations.of(context)!.figuresSection,
+                ),
+                const FiguresGallery(),
                 SettingsSectionHeader(
                   AppLocalizations.of(context)!.aboutSection,
                 ),

@@ -778,6 +778,18 @@ class AppLocalizationsIt extends AppLocalizations {
   String get emptyStateTitle => 'Creiamo la tua radio';
 
   @override
+  String get figuresSection => 'Personaggi';
+
+  @override
+  String get couldNotLoadFigures => 'Impossibile caricare i personaggi';
+
+  @override
+  String get figureFree => 'Gratis';
+
+  @override
+  String get figuresShowAll => 'Mostra tutti';
+
+  @override
   String get aboutSection => 'Informazioni';
 
   @override

@@ -20,8 +20,8 @@ class SocialIconBar extends StatelessWidget {
       children: [
         IconButton(
           icon: const Icon(Icons.coffee),
-          tooltip: 'Buy Me a Coffee',
-          onPressed: () => _launchUrl(SocialLinks.buyMeACoffee),
+          tooltip: 'Ko-fi',
+          onPressed: () => _launchUrl(SocialLinks.koFiTip),
         ),
         IconButton(
           icon: const FaIcon(FontAwesomeIcons.paypal),

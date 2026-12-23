@@ -1433,6 +1433,30 @@ abstract class AppLocalizations {
   /// **'Let\'s build your radio'**
   String get emptyStateTitle;
 
+  /// No description provided for @figuresSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Figures'**
+  String get figuresSection;
+
+  /// No description provided for @couldNotLoadFigures.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load figures'**
+  String get couldNotLoadFigures;
+
+  /// No description provided for @figureFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get figureFree;
+
+  /// No description provided for @figuresShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get figuresShowAll;
+
   /// No description provided for @aboutSection.
   ///
   /// In en, this message translates to:

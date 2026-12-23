@@ -253,6 +253,10 @@
     }
   },
   "emptyStateTitle": "Let's build your radio",
+  "figuresSection": "Figures",
+  "couldNotLoadFigures": "Could not load figures",
+  "figureFree": "Free",
+  "figuresShowAll": "Show all",
   "aboutSection": "About",
   "backupSection": "Backup",
   "exportBackup": "Export data",
