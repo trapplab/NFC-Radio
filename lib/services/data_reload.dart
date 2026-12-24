@@ -34,5 +34,9 @@ Future<void> Function() dataReloader(BuildContext context) {
     ]);
     mappingProvider.syncWithSongs(songProvider.songs);
     nfcService.stopTagPresenceMonitoring();
+    final separated = await folderProvider.separateSharedSongs(songProvider);
+    if (separated.isNotEmpty) {
+      mappingProvider.syncWithSongs(songProvider.songs);
+    }
   };
 }

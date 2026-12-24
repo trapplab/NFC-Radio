@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:collection/collection.dart';
+import 'package:uuid/uuid.dart';
 import '../l10n/app_localizations.dart';
+import 'song.dart';
+import 'song_files.dart';
 import 'storage_service.dart';
 import '../config/config.dart';
 import '../iap/iap_service.dart';
@@ -100,8 +103,7 @@ class Folder extends HiveObject {
 
   /// Stored mode, null if not migrated yet. Use [tagMode] for the effective
   /// mode.
-  NfcTagMode? get nfcTagMode =>
-      NfcTagMode.values.asNameMap()[nfcTagModeName];
+  NfcTagMode? get nfcTagMode => NfcTagMode.values.asNameMap()[nfcTagModeName];
 
   NfcTagMode get tagMode =>
       nfcTagMode ??
@@ -234,8 +236,7 @@ class FolderProvider with ChangeNotifier {
   }
 
   /// Whether the limits of the free Google Play version apply.
-  bool get hasFreeLimits =>
-      AppConfig.isGooglePlayRelease && !isPremiumUnlocked;
+  bool get hasFreeLimits => AppConfig.isGooglePlayRelease && !isPremiumUnlocked;
 
   /// Check if the folder limit is reached
   bool isFolderLimitReached() {
@@ -829,32 +830,132 @@ class FolderProvider with ChangeNotifier {
     return MoveResult(success: true);
   }
 
-  /// Copy a song to another folder (keeps song in both folders)
-  /// Returns MoveResult with success status and optional conflict info
+  /// Copy a song to another folder as an independent song with its own id
+  /// and its own copy of the audio file. With [withNfc] false the copy is not
+  /// connected to the original's NFC tag (the original keeps it).
+  /// Returns MoveResult with success status and optional conflict info; on
+  /// success [MoveResult.copiedSongId] is the id of the new song.
   Future<MoveResult> copySongToFolder(
     String songId,
     String toFolderId,
-    List<dynamic> songs,
-  ) async {
-    // Check for conflicts
+    SongProvider songProvider, {
+    bool withNfc = true,
+    bool checkNfcConflict = true,
+  }) async {
+    final songs = songProvider.songs;
+    final song = songs.firstWhereOrNull((s) => s.id == songId);
+    if (song == null) {
+      return MoveResult(success: false, reason: MoveFailureReason.notFound);
+    }
+
     final conflict = _checkMoveConflicts(songId, toFolderId, songs);
-    if (conflict != null) return conflict;
+    if (conflict != null &&
+        (checkNfcConflict ||
+            conflict.reason != MoveFailureReason.nfcConflict)) {
+      return conflict;
+    }
 
-    // Add to target folder (keep in source folder)
-    addSongToFolder(toFolderId, songId);
+    final copy = await _duplicateSong(song, withNfc: withNfc);
+    if (isSongLimitReached(toFolderId)) {
+      await SongFiles.deleteIfUnused(copy.filePath, copy.id, songs);
+      return MoveResult(success: false, reason: MoveFailureReason.songLimit);
+    }
+    songProvider.addSong(copy);
+    addSongToFolder(toFolderId, copy.id);
 
-    return MoveResult(success: true);
+    return MoveResult(success: true, copiedSongId: copy.id);
+  }
+
+  Future<Song> _duplicateSong(
+    Song song, {
+    bool withNfc = true,
+    bool keepPosition = false,
+  }) async => Song(
+    id: const Uuid().v4(),
+    title: song.title,
+    filePath: await SongFiles.duplicate(song.filePath),
+    connectedNfcUuid: withNfc ? song.connectedNfcUuid : null,
+    isLoopEnabled: song.isLoopEnabled,
+    rememberPosition: song.rememberPosition,
+    savedPositionMs: keepPosition ? song.savedPositionMs : null,
+  );
+
+  /// Older versions "copied" a song by adding the same song id to another
+  /// folder, so deleting it in one folder removed it everywhere. Splits every
+  /// song that is listed in more than one folder (or twice in one folder)
+  /// into independent songs with their own audio file.
+  /// Returns the ids of the new songs.
+  Future<List<String>> separateSharedSongs(SongProvider songProvider) async {
+    final created = <String>[];
+    // Song id -> folder that keeps the original song
+    final keptIn = <String, String>{};
+    for (final folderId in _folders.map((f) => f.id).toList()) {
+      var j = 0;
+      while (true) {
+        final folder = _folders.firstWhereOrNull((f) => f.id == folderId);
+        if (folder == null || j >= folder.songIds.length) break;
+        final songId = folder.songIds[j++];
+        if (keptIn.putIfAbsent(songId, () => folderId) == folderId &&
+            folder.songIds.indexOf(songId) == j - 1) {
+          continue;
+        }
+        final song = songProvider.songs.firstWhereOrNull((s) => s.id == songId);
+        if (song == null) continue;
+
+        // A tag may only be connected to one song per folder
+        final copy = await _duplicateSong(
+          song,
+          withNfc: keptIn[songId] != folderId,
+          keepPosition: true,
+        );
+        // The folder may have changed while the file was copied
+        final index = _folders.indexWhere((f) => f.id == folderId);
+        final current = index == -1 ? null : _folders[index];
+        var pos = current?.songIds.indexOf(songId) ?? -1;
+        if (pos != -1 && keptIn[songId] == folderId) {
+          pos = current!.songIds.indexOf(songId, pos + 1);
+        }
+        if (current == null || pos == -1) {
+          await SongFiles.deleteIfUnused(
+            copy.filePath,
+            copy.id,
+            songProvider.songs,
+          );
+          continue;
+        }
+        await _storageService.saveSong(copy);
+        songProvider.addSong(copy);
+        final ids = current.songIds.toList()..[pos] = copy.id;
+        final updated = current.copyWith(songIds: ids);
+        _folders[index] = updated;
+        // Saved per copy, so an interrupted run leaves no orphan songs
+        await _saveFolderToStorage(updated);
+        created.add(copy.id);
+        j = pos + 1;
+        debugPrint(
+          '🧬 Separated shared song "${song.title}" in folder ${folder.name}',
+        );
+      }
+    }
+    if (created.isNotEmpty) notifyListeners();
+    return created;
   }
 }
 
 /// Enum for move/copy failure reasons
-enum MoveFailureReason { songLimit, nfcConflict, duplicate }
+enum MoveFailureReason { songLimit, nfcConflict, duplicate, notFound }
 
 /// Result class for move/copy operations
 class MoveResult {
   final bool success;
   final MoveFailureReason? reason;
   final String? conflictingSongId;
+  final String? copiedSongId;
 
-  MoveResult({required this.success, this.reason, this.conflictingSongId});
+  MoveResult({
+    required this.success,
+    this.reason,
+    this.conflictingSongId,
+    this.copiedSongId,
+  });
 }

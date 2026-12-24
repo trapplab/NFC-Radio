@@ -16,6 +16,7 @@ import 'audio/player_widget.dart';
 import 'audio/sleep_timer_service.dart';
 import 'storage/song.dart';
 import 'storage/folder.dart';
+import 'storage/song_files.dart';
 import 'storage/storage_service.dart';
 import 'lockscreen/dimmed_mode_service.dart';
 import 'lockscreen/dimmed_mode_wrapper.dart';
@@ -635,7 +636,6 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
             // Sync mappings with songs to ensure consistency
             mappingProvider.syncWithSongs(songProvider.songs);
 
-
             // Set providers for NFCService after initialization
             nfcService.setProviders(
               mappingProvider: mappingProvider,
@@ -643,6 +643,15 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
               folderProvider: folderProvider,
               musicPlayer: musicPlayer,
             );
+
+            // Songs that older versions shared between folders become
+            // independent copies; NFC already works while files are copied
+            final separated = await folderProvider.separateSharedSongs(
+              songProvider,
+            );
+            if (separated.isNotEmpty) {
+              mappingProvider.syncWithSongs(songProvider.songs);
+            }
 
             debugPrint('✅ All providers initialized successfully');
             debugPrint('📊 Songs loaded: ${songProvider.songs.length}');
@@ -4174,12 +4183,11 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                     (s) => s.id == songId,
                   );
                   mappingProvider.removeMapping(song.id);
-                  if (song.filePath.isNotEmpty) {
-                    final file = File(song.filePath);
-                    if (await file.exists()) {
-                      await file.delete();
-                    }
-                  }
+                  await SongFiles.deleteIfUnused(
+                    song.filePath,
+                    song.id,
+                    songProvider.songs,
+                  );
                   songProvider.removeSong(song.id);
                 } catch (e) {
                   debugPrint(
@@ -4352,11 +4360,16 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                             )
                           : null,
                       onTap: () async {
+                        final mappingProvider =
+                            Provider.of<NFCMusicMappingProvider>(
+                              context,
+                              listen: false,
+                            );
                         final result = isCopy
                             ? await folderProvider.copySongToFolder(
                                 song.id,
                                 folder.id,
-                                songProvider.songs,
+                                songProvider,
                               )
                             : await folderProvider.moveSongToFolder(
                                 song.id,
@@ -4364,6 +4377,9 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                                 folder.id,
                                 songProvider.songs,
                               );
+                        if (result.success && isCopy) {
+                          mappingProvider.syncWithSongs(songProvider.songs);
+                        }
 
                         if (!context.mounted) return;
 
@@ -4493,22 +4509,27 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
           ),
           TextButton(
             onPressed: () async {
-              // Move/Copy without NFC - remove NFC from the moved/copied song
-              songProvider.disconnectSongFromNfc(song.id);
-              mappingProvider.removeMapping(song.id);
-
-              final result = isCopy
-                  ? await folderProvider.copySongToFolder(
-                      song.id,
-                      targetFolderId,
-                      songProvider.songs,
-                    )
-                  : await folderProvider.moveSongToFolder(
-                      song.id,
-                      currentFolderId,
-                      targetFolderId,
-                      songProvider.songs,
-                    );
+              // Move/Copy without NFC - the moved song loses its NFC tag,
+              // a copy is created without it (the original keeps its tag)
+              final MoveResult result;
+              if (isCopy) {
+                result = await folderProvider.copySongToFolder(
+                  song.id,
+                  targetFolderId,
+                  songProvider,
+                  withNfc: false,
+                  checkNfcConflict: false,
+                );
+              } else {
+                songProvider.disconnectSongFromNfc(song.id);
+                mappingProvider.removeMapping(song.id);
+                result = await folderProvider.moveSongToFolder(
+                  song.id,
+                  currentFolderId,
+                  targetFolderId,
+                  songProvider.songs,
+                );
+              }
 
               if (!context.mounted) return;
 
@@ -4547,7 +4568,7 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                   ? await folderProvider.copySongToFolder(
                       song.id,
                       targetFolderId,
-                      songProvider.songs,
+                      songProvider,
                     )
                   : await folderProvider.moveSongToFolder(
                       song.id,
@@ -4555,6 +4576,9 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
                       targetFolderId,
                       songProvider.songs,
                     );
+              if (result.success && isCopy) {
+                mappingProvider.syncWithSongs(songProvider.songs);
+              }
 
               if (!context.mounted) return;
 
@@ -4639,32 +4663,23 @@ class _NFCJukeboxHomePageState extends State<NFCJukeboxHomePage>
               // Remove NFC mapping if it exists
               mappingProvider.removeMapping(song.id);
 
-              // Remove song from folder's songIds list
-              try {
-                final folder = folderProvider.folders.firstWhere(
-                  (f) => f.songIds.contains(song.id),
-                );
+              // Remove song from every folder's songIds list
+              final folders = folderProvider.folders
+                  .where((f) => f.songIds.contains(song.id))
+                  .toList();
+              for (final folder in folders) {
                 folderProvider.removeSongFromFolder(folder.id, song.id);
                 debugPrint(
                   '🗑️ Removed song ${song.id} from folder ${folder.id}',
                 );
-              } catch (_) {
-                debugPrint('⚠️ Song ${song.id} not found in any folder');
               }
 
-              // Delete the physical file if it's in the app's audio directory
-              final filePath = song.filePath;
-              if (filePath.isNotEmpty) {
-                try {
-                  final file = File(filePath);
-                  if (await file.exists()) {
-                    await file.delete();
-                    debugPrint('🗑️ Deleted audio file: $filePath');
-                  }
-                } catch (e) {
-                  debugPrint('⚠️ Failed to delete audio file: $e');
-                }
-              }
+              // Delete the audio file unless another song still uses it
+              await SongFiles.deleteIfUnused(
+                song.filePath,
+                song.id,
+                songProvider.songs,
+              );
 
               // Delete the song
               songProvider.removeSong(song.id);
