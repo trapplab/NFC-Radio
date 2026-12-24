@@ -1,0 +1,6 @@
+## Aggiunto
+- Gli audiolibri (m4b/m4a) con capitoli possono essere divisi in un audio per capitolo
+- Personaggi dal negozio Ko-fi nelle impostazioni
+## Modificato
+- Wi-Fi Direct richiede Android 13 o superiore, il permesso di posizione non viene più richiesto
+- Il link per le donazioni passa da Buy Me a Coffee a Ko-fi

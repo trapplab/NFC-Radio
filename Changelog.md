@@ -13,6 +13,14 @@
 
 # Changelog
 
+## [1.6.0]
+### Added
+- Audiobooks (m4b/m4a) with chapters can be split into one audio file per chapter
+- Figures from the Ko-fi shop in the settings
+### Changed
+- Wi-Fi Direct needs Android 13 or newer, the location permission is no longer requested
+- Donation link moved from Buy Me a Coffee to Ko-fi
+
 ## [1.5.1]
 ### Added
 - Menu button on songs to edit them without a long press

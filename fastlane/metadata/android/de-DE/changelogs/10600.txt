@@ -1,0 +1,6 @@
+## Hinzugefügt
+- Hörbücher (m4b/m4a) mit Kapiteln können in eine Audiodatei pro Kapitel aufgeteilt werden
+- Figuren aus dem Ko-fi-Shop in den Einstellungen
+## Geändert
+- Wi-Fi Direct benötigt Android 13 oder neuer, die Standortberechtigung wird nicht mehr angefragt
+- Spendenlink von Buy Me a Coffee zu Ko-fi gewechselt

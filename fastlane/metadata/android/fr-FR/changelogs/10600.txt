@@ -1,0 +1,6 @@
+## Ajouté
+- Les livres audio (m4b/m4a) avec chapitres peuvent être divisés en un audio par chapitre
+- Figurines de la boutique Ko-fi dans les paramètres
+## Modifié
+- Wi-Fi Direct nécessite Android 13 ou plus, l'autorisation de localisation n'est plus demandée
+- Le lien de don passe de Buy Me a Coffee à Ko-fi
